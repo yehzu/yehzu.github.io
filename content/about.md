@@ -3,7 +3,7 @@ title: "關於"
 draft: true
 ---
 
-做，或不做，沒有試試看。
+Do or do not. There is no try.
 
 - [GitHub](https://github.com/yehzu)
 - [LinkedIn](https://www.linkedin.com/in/yehzu/)
