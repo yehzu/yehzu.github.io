@@ -103,13 +103,12 @@ a:hover { color: var(--ink); }
 }
 .brand-motto {
   writing-mode: vertical-rl;
-  margin: 4px 30px 0 0;
-  font: 300 12px/1 var(--zh);
-  letter-spacing: .45em;
+  margin: 4px 26px 0 0;
+  font: italic 300 15px/1 var(--la);
+  letter-spacing: .14em;
   color: var(--sub);
 }
 .lang-en .brand-title { font: 300 30px/1 var(--la); letter-spacing: .32em; text-transform: uppercase; }
-.lang-en .brand-motto { font: italic 300 15px/1 var(--la); letter-spacing: .14em; margin-right: 26px; }
 
 /* 最新一篇 */
 .feature { margin: 0 0 64px; max-width: 300px; }
@@ -374,9 +373,8 @@ a:hover { color: var(--ink); }
   .brand-rule { order: 3; width: 40px; height: 1px; margin: 18px 0 0; }
   .brand-title, .brand-motto { writing-mode: horizontal-tb; }
   .brand-title { font-size: 28px; letter-spacing: .42em; }
-  .brand-motto { margin: 14px 0 0; letter-spacing: .3em; line-height: 1.6; }
+  .brand-motto { margin: 10px 0 0; line-height: 1.6; }
   .lang-en .brand-title { font-size: 26px; letter-spacing: .3em; }
-  .lang-en .brand-motto { margin: 10px 0 0; }
 
   .feature, .feature-plain { max-width: none; margin-bottom: 48px; }
   .photo-feature { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 460px; }

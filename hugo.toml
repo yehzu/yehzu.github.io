@@ -38,8 +38,8 @@ defaultContentLanguageInSubdir = false
     title = "小葉隨筆"
     weight = 1
     [languages.zh-tw.params]
-      motto = "做，或不做，沒有試試看"
-      description = "做，或不做，沒有試試看。"
+      motto = "Do or do not. There is no try."
+      description = "Do or do not. There is no try."
     [[languages.zh-tw.menus.main]]
       name = "隨筆"
       pageRef = "/posts"
