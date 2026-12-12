@@ -1,0 +1,18 @@
+[noTranslation]
+other = "這篇還沒有英文版"
+[draft]
+other = "草稿"
+[allEssays]
+other = "隨筆"
+[tags]
+other = "標籤"
+[taggedWith]
+other = "標籤"
+[readOriginal]
+other = "讀原文"
+[notFound]
+other = "這一頁不在這裡。"
+[backHome]
+other = "回到首頁"
+[nothingYet]
+other = "還沒有文章。"

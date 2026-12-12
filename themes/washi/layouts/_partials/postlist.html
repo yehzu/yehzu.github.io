@@ -1,0 +1,15 @@
+{{- /* 安靜的索引：年份｜標題｜有英文版時一個小小的 en。 .pages / .showAllYears */ -}}
+<ol class="index">
+  {{- $prev := "" }}
+  {{- range .pages }}
+  {{- $y := .Date.Format "2006" }}
+  <li class="row">
+    <span class="y">{{ if or $.repeatYears (ne $y $prev) }}{{ $y }}{{ end }}</span>
+    <a class="t" href="{{ .RelPermalink }}">{{ .Title }}{{ if .Draft }}<span class="draft">{{ T "draft" }}</span>{{ end }}</a>
+    <span class="e">
+      {{- range .Translations }}{{ if eq .Language.Lang "en" }}<a href="{{ .RelPermalink }}" lang="en" title="English">en</a>{{ end }}{{ end -}}
+    </span>
+  </li>
+  {{- $prev = $y }}
+  {{- end }}
+</ol>

@@ -1,0 +1,15 @@
+{{- define "main" }}
+<header class="topbar">
+  <a class="back" href="{{ site.Home.RelPermalink }}">←　{{ site.Title }}</a>
+  <span></span>
+</header>
+<div class="split">
+  <main class="col-main">
+    <h1 class="list-title">404</h1>
+    <p class="more">{{ T "notFound" }} <a href="{{ site.Home.RelPermalink }}">{{ T "backHome" }} →</a></p>
+  </main>
+  <aside class="col-side">
+    {{- partial "brand.html" . }}
+  </aside>
+</div>
+{{- end }}

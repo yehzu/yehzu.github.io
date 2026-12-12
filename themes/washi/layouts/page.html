@@ -1,0 +1,45 @@
+{{- define "main" }}
+{{- $zh := eq site.Language.Lang "zh-tw" }}
+{{- $isPost := eq .Section "posts" }}
+{{- $orig := "" }}
+{{- range .Translations }}{{ if eq .Language.Lang "zh-tw" }}{{ $orig = . }}{{ end }}{{ end }}
+<header class="topbar">
+  <a class="back" href="{{ site.Home.RelPermalink }}">←　{{ site.Title }}</a>
+  {{- partial "langswitch.html" . }}
+</header>
+<div class="post {{ if $zh }}post-zh{{ else }}post-en{{ end }}{{ if not .Params.image }} post-plain{{ end }}">
+  <aside class="post-head">
+    {{- if $zh }}
+    {{- /* 長標題在第一個逗號或冒號後換行，直排比較好讀 */ -}}
+    {{- $t := .Title }}
+    {{- $parts := split $t "，" }}
+    {{- $sep := "，" }}
+    {{- if lt (len $parts) 2 }}{{ $parts = split $t "：" }}{{ $sep = "：" }}{{ end }}
+    <h1 class="v-title">
+      {{- if ge (len $parts) 2 -}}
+        {{ index $parts 0 }}{{ $sep }}<span class="tbr"></span>{{ delimit (after 1 $parts) $sep }}
+      {{- else -}}{{ $t }}{{- end -}}
+    </h1>
+    {{- if $isPost }}<time class="v-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ partial "zh-date.html" .Date }}</time>{{ end }}
+    {{- else }}
+    {{- if $isPost }}<time class="v-date v-date-en" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 January 2006" }}</time>{{ end }}
+    {{- end }}
+  </aside>
+  <article class="post-body">
+    {{- partial "photo.html" (dict "page" . "class" "photo-post") }}
+    {{- if not $zh }}<h1 class="en-title">{{ .Title }}</h1>{{ end }}
+    {{- if .Draft }}<p class="draft-note"><span class="draft">{{ T "draft" }}</span></p>{{ end }}
+    <div class="prose">
+      {{ .Content }}
+    </div>
+    {{- with .GetTerms "tags" }}
+    <p class="tags">
+      {{- range $i, $t := . }}{{ if $i }}<span class="dot">・</span>{{ end }}<a href="{{ $t.RelPermalink }}">{{ $t.LinkTitle }}</a>{{ end -}}
+    </p>
+    {{- end }}
+    {{- if and (not $zh) $orig }}
+    <p class="orig">{{ T "originallyChinese" }} · <a href="{{ $orig.RelPermalink }}" lang="zh-Hant">{{ T "readOriginal" }} →</a></p>
+    {{- end }}
+  </article>
+</div>
+{{- end }}

@@ -1,0 +1,19 @@
+{{- define "main" }}
+<header class="topbar">
+  <a class="back" href="{{ site.Home.RelPermalink }}">←　{{ site.Title }}</a>
+  {{- partial "langswitch.html" . }}
+</header>
+<div class="split">
+  <main class="col-main">
+    <h1 class="list-title">{{ T "tags" }}</h1>
+    <ul class="terms">
+      {{- range .Data.Terms.Alphabetical }}
+      <li><a href="{{ .Page.RelPermalink }}">{{ .Page.LinkTitle }}</a><span class="n">{{ .Count }}</span></li>
+      {{- end }}
+    </ul>
+  </main>
+  <aside class="col-side">
+    {{- partial "brand.html" . }}
+  </aside>
+</div>
+{{- end }}

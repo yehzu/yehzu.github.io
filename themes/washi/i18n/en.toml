@@ -1,0 +1,25 @@
+[noTranslation]
+other = "No English version yet"
+[draft]
+other = "draft"
+[allEssays]
+other = "Essays"
+[tags]
+other = "Tags"
+[taggedWith]
+other = "Tagged"
+[originallyChinese]
+other = "Originally written in Chinese"
+[readOriginal]
+other = "讀中文原文"
+[moreInChinese]
+one = "One more essay is in Chinese only"
+other = "{{ .Word }} more essays are in Chinese only"
+[allInChinese]
+other = "Nothing has been translated yet. The essays are in Chinese"
+[notFound]
+other = "This page isn't here."
+[backHome]
+other = "Back home"
+[nothingYet]
+other = "Nothing here yet."

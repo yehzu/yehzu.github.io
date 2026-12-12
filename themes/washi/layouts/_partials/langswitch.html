@@ -1,0 +1,22 @@
+{{- /* 中／EN 切換：目前語言加粗；有翻譯就連到翻譯，沒有就灰掉，不連到 404 */ -}}
+{{- $page := . }}
+{{- $cur := site.Language.Lang }}
+{{- $zh := "" }}{{ $en := "" }}
+{{- range .Translations }}
+  {{- if eq .Language.Lang "zh-tw" }}{{ $zh = .RelPermalink }}{{ end }}
+  {{- if eq .Language.Lang "en" }}{{ $en = .RelPermalink }}{{ end }}
+{{- end }}
+{{- /* 首頁：英文首頁只有在真的有英文文章時才開放 */ -}}
+{{- if and .IsHome (eq $cur "zh-tw") $en }}
+  {{- $enHome := index .Translations 0 }}
+  {{- if not (where $enHome.RegularPagesRecursive "Section" "posts") }}{{ $en = "" }}{{ end }}
+{{- end }}
+{{- /* 英文頁沒有中文對應時（例如英文標籤頁），回中文首頁 */ -}}
+{{- if and (eq $cur "en") (not $zh) }}{{ $zh = "/" | relURL }}{{ end }}
+<nav class="lang" aria-label="language">
+  {{- if eq $cur "zh-tw" }}<b lang="zh-Hant">中</b>{{ else }}<a href="{{ $zh }}" lang="zh-Hant" hreflang="zh-tw">中</a>{{ end -}}
+  <span class="slash">／</span>
+  {{- if eq $cur "en" }}<b lang="en">EN</b>
+  {{- else if $en }}<a href="{{ $en }}" lang="en" hreflang="en">EN</a>
+  {{- else }}<span class="off" lang="en" title="{{ T "noTranslation" }}" aria-disabled="true">EN</span>{{ end -}}
+</nav>

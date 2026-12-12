@@ -1,0 +1,17 @@
+{{- /* 2026-11-13 → 二〇二六年十一月十三日 */ -}}
+{{- $d := . }}
+{{- $digits := slice "〇" "一" "二" "三" "四" "五" "六" "七" "八" "九" }}
+{{- $y := "" }}
+{{- range split ($d.Format "2006") "" }}{{ $y = printf "%s%s" $y (index $digits (int .)) }}{{ end }}
+{{- $num := dict }}
+{{- $toZh := slice }}
+{{- range seq 1 31 }}
+  {{- $s := "" }}
+  {{- $t := div . 10 }}{{ $o := mod . 10 }}
+  {{- if eq $t 1 }}{{ $s = "十" }}{{ else if gt $t 1 }}{{ $s = printf "%s十" (index $digits $t) }}{{ end }}
+  {{- if gt $o 0 }}{{ $s = printf "%s%s" $s (index $digits $o) }}{{ end }}
+  {{- $toZh = $toZh | append $s }}
+{{- end }}
+{{- $m := index $toZh (sub (int ($d.Format "1")) 1) }}
+{{- $dd := index $toZh (sub (int ($d.Format "2")) 1) }}
+{{- printf "%s年%s月%s日" $y $m $dd -}}

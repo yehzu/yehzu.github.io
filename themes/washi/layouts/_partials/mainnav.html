@@ -1,0 +1,8 @@
+<nav class="nav" aria-label="main">
+  {{- $items := slice }}
+  {{- range site.Menus.main }}{{ if .Page }}{{ $items = $items | append . }}{{ end }}{{ end }}
+  {{- range $i, $m := $items }}
+  {{- if $i }}<span class="dot">・</span>{{ end }}
+  <a href="{{ $m.Page.RelPermalink }}">{{ $m.Name }}</a>
+  {{- end }}
+</nav>

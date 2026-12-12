@@ -1,0 +1,12 @@
+<footer class="foot">
+  {{- $links := slice }}
+  {{- range site.Menus.footer }}
+    {{- if .Page }}{{ $links = $links | append (dict "name" .Name "url" .Page.RelPermalink) }}
+    {{- else if .URL }}{{ $links = $links | append (dict "name" .Name "url" (relURL .URL)) }}{{ end }}
+  {{- end }}
+  {{- with site.Home.OutputFormats.Get "rss" }}{{ $links = $links | append (dict "name" "RSS" "url" .RelPermalink) }}{{ end }}
+  {{- range site.Params.social }}{{ $links = $links | append (dict "name" .name "url" .url "ext" true) }}{{ end }}
+  {{- range $i, $l := $links }}
+  {{- if $i }}<span class="dot">・</span>{{ end }}<a href="{{ $l.url }}"{{ if $l.ext }} rel="me noopener"{{ end }}>{{ $l.name }}</a>
+  {{- end }}
+</footer>
