@@ -320,6 +320,8 @@ a:hover { color: var(--ink); }
 @media (min-width: 900px) {
   /* 程式碼可以往右邊的留白多伸一點，少一點橫向捲動 */
   .prose .highlight, .prose > pre { width: min(640px, calc(100% + 200px)); }
+  /* 英文標題橫排，給它比內文寬一點的空間 */
+  .en-title { width: min(680px, calc(100% + 220px)); max-width: none; }
 }
 .prose .highlight pre { margin: 0; }
 
