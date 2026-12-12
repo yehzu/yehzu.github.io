@@ -1,9 +1,11 @@
 baseURL = "https://yehzu.net/"
-languageCode = "zh-tw"
-title = "小葉隨筆"
-theme = "PaperMod"
+theme = "washi"
 hasCJKLanguage = true
 preserveTaxonomyNames = true
+
+# 中文在根目錄（/posts/<slug>/ 不變），英文在 /en/
+defaultContentLanguage = "zh-tw"
+defaultContentLanguageInSubdir = false
 
 [markup]
   [markup.highlight]
@@ -11,65 +13,67 @@ preserveTaxonomyNames = true
     guessSyntax = true
     lineNos = false
     noClasses = false
-    style = "solarized-light"
+    style = "algol_nu"
 
 [params]
-    defaultTheme = "light"
-    disableThemeToggle = true
     description = "There is no try."
     author = "yehzu"
-    ShowReadingTime = false
-    ShowShareButtons = false
-    ShowPostNavLinks = false
-    ShowBreadCrumbs = false
-    ShowCodeCopyButtons = false
-    ShowRssButtonInSectionTermList = false
-    ShowToc = false
-    ShowFullTextinRSS = true
-    disableSpecial1stPost = true
-    hidemeta = true
-    hideSummary = false
-    summaryLength = 1000 # Force manual summary split using <!--more-->
-    showtoc = false
-    tocopen = false
-    comments = false
-    disableScrollToTop = true
-    
-    [params.profileMode]
-    enabled = false
 
-    [params.cover]
-    hidden = true
-
-    [params.homeInfoParams]
-        Title = "小葉隨筆"
-        Content = "Do or do not. There is no try."
-
-    [[params.socialIcons]]
-        name = "github"
+    [[params.social]]
+        name = "GitHub"
         url = "https://github.com/yehzu"
 
-    [[params.socialIcons]]
-        name = "linkedin"
+    [[params.social]]
+        name = "LinkedIn"
         url = "https://www.linkedin.com/in/yehzu/"
 
-    [[params.socialIcons]]
-        name = "flickr"
+    [[params.social]]
+        name = "Flickr"
         url = "https://www.flickr.com/photos/yehzu/"
 
-[menu]
-  [[menu.main]]
-    identifier = "posts"
-    name = "文章"
-    url = "/posts/"
-    weight = 10
-  [[menu.main]]
-    identifier = "tags"
-    name = "標籤"
-    url = "/tags/"
-    weight = 20
-  [[menu.main]]
-    identifier = "dizi"
-    name = "笛子翻譜"
-    url = "/dizi/"
-    weight = 30
+[languages]
+  [languages.zh-tw]
+    locale = "zh-tw"
+    label = "中"
+    title = "小葉隨筆"
+    weight = 1
+    [languages.zh-tw.params]
+      motto = "做，或不做，沒有試試看"
+      description = "做，或不做，沒有試試看。"
+    [[languages.zh-tw.menus.main]]
+      name = "隨筆"
+      pageRef = "/posts"
+      weight = 10
+    [[languages.zh-tw.menus.main]]
+      name = "關於"
+      pageRef = "/about"
+      weight = 20
+    [[languages.zh-tw.menus.footer]]
+      name = "標籤"
+      pageRef = "/tags"
+      weight = 10
+    [[languages.zh-tw.menus.footer]]
+      name = "笛子翻譜"
+      url = "/dizi/"
+      weight = 20
+
+  [languages.en]
+    locale = "en"
+    label = "EN"
+    title = "Yehzu"
+    weight = 2
+    [languages.en.params]
+      motto = "Do or do not. There is no try."
+      description = "Do or do not. There is no try."
+    [[languages.en.menus.main]]
+      name = "Essays"
+      pageRef = "/posts"
+      weight = 10
+    [[languages.en.menus.main]]
+      name = "About"
+      pageRef = "/about"
+      weight = 20
+    [[languages.en.menus.footer]]
+      name = "Tags"
+      pageRef = "/tags"
+      weight = 10

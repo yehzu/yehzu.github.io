@@ -1,0 +1,9 @@
+{{- /* 選用的照片：front matter `image:`，可放 static/ 底下的路徑或 page bundle 裡的檔名 */ -}}
+{{- $page := .page }}
+{{- with $page.Params.image }}
+  {{- $src := . }}
+  {{- with $page.Resources.GetMatch . }}{{ $src = .RelPermalink }}{{ else }}{{ $src = relURL . }}{{ end }}
+  <figure class="photo {{ $.class }}">
+    <img src="{{ $src }}" alt="{{ $page.Params.imageAlt | default "" }}" loading="{{ $.loading | default "eager" }}">
+  </figure>
+{{- end }}

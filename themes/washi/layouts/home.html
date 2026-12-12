@@ -1,0 +1,35 @@
+{{- define "main" }}
+{{- $zh := eq site.Language.Lang "zh-tw" }}
+{{- $posts := (where site.RegularPages "Section" "posts").ByDate.Reverse }}
+<header class="topbar">
+  {{- partial "langswitch.html" . }}
+  {{- partial "mainnav.html" . }}
+</header>
+<div class="split">
+  <main class="col-main">
+    {{- with index $posts 0 }}
+    {{- $f := . }}
+    <article class="feature{{ if not .Params.image }} feature-plain{{ end }}">
+      {{- partial "photo.html" (dict "page" . "class" "photo-feature") }}
+      <p class="date">
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006 · 01 · 02" }}</time>
+        {{- if $zh }}{{ range .Translations }}{{ if eq .Language.Lang "en" }}<a class="e" href="{{ .RelPermalink }}" lang="en">— en</a>{{ end }}{{ end }}{{ end }}
+        {{- if .Draft }}<span class="draft">{{ T "draft" }}</span>{{ end }}
+      </p>
+      <h2 class="feature-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+      {{- if not .Params.image }}
+      <p class="feature-lede">{{ .Summary | plainify | htmlUnescape | strings.TrimSpace | truncate (cond $zh 110 220) }}</p>
+      {{- end }}
+    </article>
+    {{- end }}
+    {{- with after 1 $posts }}
+    {{- partial "postlist.html" (dict "pages" . "repeatYears" true) }}
+    {{- end }}
+    {{- if not $zh }}{{ partial "more-in-chinese.html" . }}{{ end }}
+    {{- if and $zh (not $posts) }}<p class="more">{{ T "nothingYet" }}</p>{{ end }}
+  </main>
+  <aside class="col-side">
+    {{- partial "brand.html" . }}
+  </aside>
+</div>
+{{- end }}

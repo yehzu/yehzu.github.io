@@ -1,0 +1,17 @@
+{{- define "main" }}
+{{- $zh := eq site.Language.Lang "zh-tw" }}
+<header class="topbar">
+  <a class="back" href="{{ site.Home.RelPermalink }}">←　{{ site.Title }}</a>
+  {{- partial "langswitch.html" . }}
+</header>
+<div class="split">
+  <main class="col-main">
+    <h1 class="list-title">{{ if eq .Section "posts" }}{{ T "allEssays" }}{{ else }}{{ .Title }}{{ end }}</h1>
+    {{- partial "postlist.html" (dict "pages" .RegularPages.ByDate.Reverse) }}
+    {{- if not $zh }}{{ partial "more-in-chinese.html" . }}{{ end }}
+  </main>
+  <aside class="col-side">
+    {{- partial "brand.html" . }}
+  </aside>
+</div>
+{{- end }}

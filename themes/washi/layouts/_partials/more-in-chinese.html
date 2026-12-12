@@ -1,0 +1,21 @@
+{{- /* 英文頁用：還有幾篇只有中文。context = 目前頁面（英文首頁或英文 posts 列表） */ -}}
+{{- $zhHome := "" }}
+{{- range site.Home.Translations }}{{ if eq .Language.Lang "zh-tw" }}{{ $zhHome = . }}{{ end }}{{ end }}
+{{- with $zhHome }}
+  {{- $n := 0 }}
+  {{- range where .RegularPagesRecursive "Section" "posts" }}
+    {{- $has := false }}
+    {{- range .Translations }}{{ if eq .Language.Lang "en" }}{{ $has = true }}{{ end }}{{ end }}
+    {{- if not $has }}{{ $n = add $n 1 }}{{ end }}
+  {{- end }}
+  {{- $words := slice "No" "One" "Two" "Three" "Four" "Five" "Six" "Seven" "Eight" "Nine" "Ten" "Eleven" "Twelve" }}
+  {{- $word := cond (lt $n (len $words)) (index $words (math.Min $n 12 | int)) (string $n) }}
+  {{- $posts := where site.RegularPages "Section" "posts" }}
+  {{- if gt $n 0 }}
+  <p class="more">
+    {{- if $posts }}{{ i18n "moreInChinese" (dict "Count" $n "Word" $word) }}{{ else }}{{ T "allInChinese" }}{{ end }}
+    {{- $href := .RelPermalink }}{{ with .GetPage "/posts" }}{{ $href = .RelPermalink }}{{ end }}
+    — <a href="{{ $href }}" lang="zh-Hant">中文 →</a>
+  </p>
+  {{- end }}
+{{- end }}
