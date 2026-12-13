@@ -257,7 +257,7 @@ a:hover { color: var(--ink); }
 }
 .prose h2, .prose h3, .prose h4 {
   margin: 3.4em 0 1.3em;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   letter-spacing: .08em;
   line-height: 1.6;
