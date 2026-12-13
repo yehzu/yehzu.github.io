@@ -399,3 +399,14 @@ a:hover { color: var(--ink); }
   .prose p, .prose li { font-size: 15px; line-height: 2.05; }
   .lang-en .prose p, .lang-en .prose li { font-size: 18px; line-height: 1.7; }
 }
+
+/* ── 換頁過場（瀏覽器原生 View Transitions；不支援的瀏覽器照常直接換頁） ── */
+@view-transition { navigation: auto; }
+::view-transition { background: var(--paper); }
+::view-transition-old(root) { animation: 200ms cubic-bezier(.4, 0, 1, 1) both washi-out; }
+::view-transition-new(root) { animation: 460ms cubic-bezier(.2, .7, .2, 1) 60ms both washi-in; }
+@keyframes washi-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes washi-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
