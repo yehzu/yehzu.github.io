@@ -27,7 +27,7 @@
 <link rel="icon" href="{{ "favicon.ico" | relURL }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+TC:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+TC:wght@400;500;600;900&display=swap">
 {{- $css := slice (resources.Get "css/washi.css") (resources.Get "css/chroma.css") | resources.Concat "css/site.css" }}
 {{- if hugo.IsProduction }}
 {{- $css = $css | minify | fingerprint }}
