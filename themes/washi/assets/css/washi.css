@@ -403,10 +403,10 @@ a:hover { color: var(--ink); }
 /* ── 換頁過場（瀏覽器原生 View Transitions；不支援的瀏覽器照常直接換頁） ── */
 @view-transition { navigation: auto; }
 ::view-transition { background: var(--paper); }
-::view-transition-old(root) { animation: 200ms cubic-bezier(.4, 0, 1, 1) both washi-out; }
-::view-transition-new(root) { animation: 460ms cubic-bezier(.2, .7, .2, 1) 60ms both washi-in; }
-@keyframes washi-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes washi-in { from { opacity: 0; transform: translateY(12px); } }
+::view-transition-old(root) { animation: 320ms ease both washi-blur-out; }
+::view-transition-new(root) { animation: 520ms ease 120ms both washi-blur-in; }
+@keyframes washi-blur-out { to { opacity: 0; filter: blur(10px); } }
+@keyframes washi-blur-in { from { opacity: 0; filter: blur(10px); } }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
