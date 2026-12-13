@@ -1,10 +1,17 @@
 ---
 title: "關於"
-draft: true
 ---
+
+嗨，我是子彙。
 
 Do or do not. There is no try.
 
-- [GitHub](https://github.com/yehzu)
-- [LinkedIn](https://www.linkedin.com/in/yehzu/)
-- [Flickr](https://www.flickr.com/photos/yehzu2/)
+我喜歡看到身邊的人把事情做好，然後讓更多人知道。他們被看見的時候眼睛會亮起來，我很喜歡那個瞬間。
+
+白天我在 GoFreight 帶工程團隊。前兩年一直在試 AI 能讓工程師快多少，最近比較在意的是：AI 做出來的東西，有沒有真的讓生意變好。
+
+帶人的時候，我比較常問「你最強的是什麼」，不太問「你哪裡還不夠」。對自己也是。
+
+我是佛子。會吹笛子，也愛拍照。
+
+也是個爸爸，常跟孩子一起想問題。
