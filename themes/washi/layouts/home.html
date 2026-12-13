@@ -18,7 +18,11 @@
       </p>
       <h2 class="feature-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
       {{- if not .Params.image }}
+      {{- if strings.Contains .RawContent "<!--more-->" }}
+      <div class="feature-lede">{{ .Summary }}</div>
+      {{- else }}
       <p class="feature-lede">{{ .Summary | plainify | htmlUnescape | strings.TrimSpace | truncate (cond $zh 110 220) }}</p>
+      {{- end }}
       {{- end }}
     </article>
     {{- end }}

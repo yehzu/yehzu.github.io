@@ -147,6 +147,8 @@ a:hover { color: var(--ink); }
 }
 .lang-en .feature-title { font: 400 25px/1.3 var(--la); letter-spacing: .01em; margin-top: 8px; }
 .lang-en .feature-plain .feature-title { font-size: 30px; line-height: 1.2; }
+.feature-lede p { margin: 0 0 .9em; }
+.feature-lede p:last-child { margin-bottom: 0; }
 .lang-en .feature-lede { font: 400 17px/1.6 var(--la); letter-spacing: .01em; text-align: left; }
 
 /* 安靜的索引 */
