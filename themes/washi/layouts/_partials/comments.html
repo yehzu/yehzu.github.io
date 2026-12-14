@@ -1,7 +1,8 @@
 {{- /* 留言：不用登入，站主核准後才顯示。沒有 JS 時整塊不出現。
-       後台位址在 hugo.toml 的 params.commentsAPI；沒設就不輸出。 */ -}}
+       後台位址在 hugo.toml 的 params.commentsAPI；沒設就不輸出。
+       params.commentsStyle 可設 a／b／c 三種區隔樣式（見 washi.css），不設就是預設。 */ -}}
 {{- with site.Params.commentsAPI }}
-<section class="comments" id="comments" hidden
+<section class="comments{{ with site.Params.commentsStyle }} comments--{{ . }}{{ end }}" id="comments" hidden
   data-api="{{ . }}"
   data-slug="{{ $.RelPermalink }}"
   data-lang="{{ site.Language.Lang }}"

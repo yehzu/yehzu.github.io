@@ -418,6 +418,44 @@ a:hover { color: var(--ink); }
 .lang-en .comments-actions button { padding: 6px 24px 6px calc(24px + .24em); font: 400 14px/1.8 var(--la); letter-spacing: .24em; text-transform: uppercase; }
 .lang-en .comments-note { font: italic 400 16px/1.6 var(--la); letter-spacing: .01em; }
 
+/* 留言區的三種區隔樣式，擇一：hugo.toml 的 params.commentsStyle = "a"｜"b"｜"c" */
+/* A 紙色底：比頁面深一階的紙，像另一張紙疊在上面 */
+.comments--a {
+  margin-inline: -36px;
+  padding: 48px 36px 52px;
+  border-top: 0;
+  background: #eae7df;
+}
+/* B 小一級加細線：留言比內文小、淡，左邊一條細直線；小標像標籤列的小字 */
+.comments--b .comments-title { margin-bottom: 3em; font: 400 12px/1.6 var(--zh); letter-spacing: .3em; color: var(--sub); }
+.comments--b .comment { padding-left: 1.4em; border-left: 1px solid var(--faint); }
+.comments--b .comment-name { font-size: 13px; }
+.comments--b .comment-date { font-size: 11px; }
+.comments--b .comment-body { font-size: 14px; line-height: 1.95; color: #45433f; }
+.lang-en .comments--b .comments-title { font: 400 13px/1.6 var(--la); letter-spacing: .24em; text-transform: uppercase; }
+.lang-en .comments--b .comment-name { font-size: 16px; }
+.lang-en .comments--b .comment-date { font-size: 14px; }
+.lang-en .comments--b .comment-body { font-size: 17px; }
+/* C 細框：一圈細線裱起來，小標坐在框的上緣 */
+.comments--c {
+  position: relative;
+  margin-inline: -41px;
+  padding: 56px 40px 52px;
+  border: 1px solid rgba(0, 0, 0, .3);
+}
+.comments--c .comments-title {
+  position: absolute;
+  top: 0;
+  left: 26px;
+  margin: 0;
+  padding: 0 14px 0 calc(14px + .3em);
+  transform: translateY(-50%);
+  background: var(--paper);
+  font: 900 15px/1.6 var(--zh);
+  letter-spacing: .3em;
+}
+.lang-en .comments--c .comments-title { padding: 0 14px; font: italic 500 20px/1.3 var(--la); letter-spacing: .02em; margin: 0; }
+
 /* ── 頁尾 ─────────────────────────────────── */
 .foot {
   padding: 28px 0 40px;
@@ -473,6 +511,10 @@ a:hover { color: var(--ink); }
   .comments-list, .comments-quiet { margin-bottom: 44px; }
   .comments-field input { max-width: none; }
   .lang-en .comment-body { font-size: 18px; }
+  .comments--a { margin-inline: calc(-1 * var(--pad)); padding: 40px var(--pad) 44px; }
+  .comments--b .comment { padding-left: 1.1em; }
+  .comments--c { margin-inline: -8px; padding: 44px 20px 40px; }
+  .comments--c .comments-title { left: 8px; padding: 0 12px 0 calc(12px + .3em); }
 }
 
 /* ── 換頁過場（瀏覽器原生 View Transitions；不支援的瀏覽器照常直接換頁） ── */
