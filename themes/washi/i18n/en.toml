@@ -35,6 +35,8 @@ other = "Received. Shown after the author reads it."
 other = "Name"
 [mcAuthor]
 other = "Author"
+[mcToggle]
+other = "Comments"
 [mcShow]
 other = "Show comments"
 [mcHide]

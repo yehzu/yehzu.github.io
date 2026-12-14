@@ -380,12 +380,13 @@
       update(row);
     });
 
-    // 開關：標題下方，一個跟段首一樣的小點加總則數。點一下全部展開，再點收起。
+    // 開關：標題下方，一個跟段首一樣的小點、「留言」兩個字、加總則數。點一下全部展開，再點收起。
     var head = document.querySelector('.post-head');
     if (head) {
       var toggle = el('button', 'mc-toggle');
       toggle.type = 'button';
       toggle.appendChild(pip());
+      toggle.appendChild(el('span', 'mc-label', t.tToggle));
       toggle.appendChild(el('span', 'mc-count', String(total)));
       var label = function () {
         toggle.setAttribute('aria-label', allOpen ? t.tHide : t.tShow);

@@ -28,6 +28,8 @@ other = "收到了，作者看過後才會顯示"
 other = "暱稱"
 [mcAuthor]
 other = "作者"
+[mcToggle]
+other = "留言"
 [mcShow]
 other = "顯示留言"
 [mcHide]

@@ -443,15 +443,18 @@ a:hover { color: var(--ink); }
 .mc-dot:focus-visible, .mc-toggle:focus-visible, .mc-entry:focus-visible,
 .mc-other-label:focus-visible, .mc-write .send:focus-visible { outline: 1px solid var(--faint); outline-offset: 4px; }
 
-/* 開關：小點＋總則數，沒有字 */
+/* 開關：小點＋「留言」＋總則數。安靜的小字，不加框、不加底色 */
 .mc-toggle {
   position: absolute; top: calc(100% + 34px); right: 2px;
   display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 6px;
-  font: 500 13px/1 var(--la); letter-spacing: .05em; color: var(--faint); white-space: nowrap;
+  font: 400 12px/1 var(--zh); letter-spacing: .3em; color: var(--sub); white-space: nowrap;
 }
-.mc-toggle:hover { color: var(--sub); }
-.mc-all .mc-toggle { color: var(--sub); }
-.mc-all .mc-toggle .mc-pip, .mc-toggle:hover .mc-pip { opacity: 1; background: var(--ink); }
+.mc-toggle .mc-pip { opacity: 1; }
+.mc-toggle .mc-count { margin-left: -.1em; font: 500 14px/1 var(--la); letter-spacing: .05em; }
+.lang-en .mc-toggle { font: 400 12.5px/1 var(--la); letter-spacing: .2em; text-transform: uppercase; }
+.mc-toggle:hover, .mc-all .mc-toggle { color: var(--ink); }
+.mc-toggle:hover .mc-pip { background: var(--sub); }
+.mc-all .mc-toggle .mc-pip { background: var(--ink); }
 
 /* 留言本身 */
 .post-body .mc-list p.mc-n {
