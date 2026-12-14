@@ -29,8 +29,13 @@
     {{- partial "photo.html" (dict "page" . "class" "photo-post") }}
     {{- if not $zh }}<h1 class="en-title">{{ .Title }}</h1>{{ end }}
     {{- if .Draft }}<p class="draft-note"><span class="draft">{{ T "draft" }}</span></p>{{ end }}
+    {{- /* 行內程式碼裡的長識別字（A/B 這種）在斜線後給一個可斷行點，免得整串被擠到下一行、上一行留一大段空白 */}}
+    {{- $content := .Content }}
+    {{- range findRE `<code>[^<]*[^<]/[^<]*</code>` $content | uniq }}
+      {{- $content = replace $content . (replaceRE `([^<])/` "$1/<wbr>" .) }}
+    {{- end }}
     <div class="prose">
-      {{ .Content }}
+      {{ $content | safeHTML }}
     </div>
     {{- with .GetTerms "tags" }}
     <p class="tags">
