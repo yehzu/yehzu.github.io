@@ -16,3 +16,35 @@ other = "這一頁不在這裡。"
 other = "回到首頁"
 [nothingYet]
 other = "還沒有文章。"
+[mcComment]
+other = "留言"
+[mcSend]
+other = "送出"
+[mcHint]
+other = "作者看過後才會顯示"
+[mcReceived]
+other = "收到了，作者看過後才會顯示"
+[mcName]
+other = "暱稱"
+[mcAuthor]
+other = "作者"
+[mcToggle]
+other = "留言"
+[mcShow]
+other = "顯示留言"
+[mcHide]
+other = "收起留言"
+[mcParagraph]
+other = "這一段的留言"
+[mcOther]
+other = "其他留言"
+[mcRequired]
+other = "暱稱和內容都要填"
+[mcNameTooLong]
+other = "暱稱最多四十個字"
+[mcBodyTooLong]
+other = "內容最多兩千個字"
+[mcRateLimited]
+other = "留言太頻繁了，過十分鐘再試"
+[mcOffline]
+other = "現在連不上，請稍後再試"
