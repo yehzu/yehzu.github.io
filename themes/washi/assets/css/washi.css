@@ -447,6 +447,147 @@ a:hover { color: var(--ink); }
   .lang-en .prose p, .lang-en .prose li { font-size: 18px; line-height: 1.7; }
 }
 
+/* ── 段落留言（介面全由 margin-comments.js 建出來；沒有 JS 就沒有這些元素） ──
+   平常收著，只留段首一個很淡的小點。寬螢幕浮在段落左邊的頁邊，其餘在段落正下方。
+   不加框、不加底色；讀者留言淡墨小字，站主回覆朱紅。 */
+:root {
+  --kai: "Kaiti TC", "BiauKaiTC", "BiauKai", "DFKai-SB", "KaiTi", var(--zh);
+  --quiet: #918d84;
+  --zhu: #9f3a28;
+}
+.mc-row { position: relative; }
+.mc-side { display: none; margin: -.3em 0 1.9em; padding: 0 0 0 1.5em; }
+.mc-row.is-open > .mc-side { display: block; }
+
+.mc-pip { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); opacity: .55; }
+.mc-dot, .mc-toggle, .mc-entry, .mc-other-label, .mc-write .send {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+.mc-dot {
+  position: absolute; left: -27px; top: 7px; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px;
+}
+.mc-row.is-hot > .mc-dot .mc-pip { opacity: 1; background: var(--sub); }
+.mc-row.is-writing > .mc-dot .mc-pip { opacity: 1; background: var(--ink); }
+/* 正在寫的那一段，就算原本沒有留言也點上一個墨點 */
+.mc-row.is-writing:not(.has-comments)::before {
+  content: ""; position: absolute; left: -19px; top: 15px; width: 4px; height: 4px; border-radius: 50%; background: var(--ink);
+}
+.mc-dot:focus-visible, .mc-toggle:focus-visible, .mc-entry:focus-visible,
+.mc-other-label:focus-visible, .mc-write .send:focus-visible { outline: 1px solid var(--faint); outline-offset: 4px; }
+
+/* 開關：小點＋「留言」＋總則數。安靜的小字，不加框、不加底色 */
+.mc-toggle {
+  position: absolute; top: calc(100% + 34px); right: 2px;
+  display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 6px;
+  font: 400 12px/1 var(--zh); letter-spacing: .3em; color: var(--sub); white-space: nowrap;
+}
+.mc-toggle .mc-pip { opacity: 1; }
+.mc-toggle .mc-count { margin-left: -.1em; font: 500 14px/1 var(--la); letter-spacing: .05em; }
+.lang-en .mc-toggle { font: 400 12.5px/1 var(--la); letter-spacing: .2em; text-transform: uppercase; }
+.mc-toggle:hover, .mc-all .mc-toggle { color: var(--ink); }
+.mc-toggle:hover .mc-pip { background: var(--sub); }
+.mc-all .mc-toggle .mc-pip { background: var(--ink); }
+
+/* 留言本身 */
+.post-body .mc-list p.mc-n {
+  margin: 0; font: 400 12.5px/1.8 var(--kai); letter-spacing: .04em; color: var(--quiet);
+  text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.post-body .mc-list p.mc-n + p.mc-n { margin-top: 1.3em; }
+.post-body .mc-list p.mc-n .who {
+  display: block; margin: .25em 0 0; font-size: 10.5px; line-height: 1.6; letter-spacing: .2em; color: var(--faint);
+}
+.post-body .mc-list p.mc-n .who::before {
+  content: ""; display: inline-block; width: 1.2em; height: 1px; margin: 0 .6em 0 0;
+  vertical-align: middle; background: var(--faint); opacity: .7;
+}
+.post-body .mc-list p.mc-n.reply { margin: .6em 0 0 1.1em; color: var(--zhu); }
+.mc-badge { margin: 0 .8em 0 0; font: 400 10px/1.5 var(--zh); letter-spacing: .24em; vertical-align: .08em; }
+.post-body .mc-list p.mc-n.en { font: italic 400 14px/1.5 var(--la); letter-spacing: .01em; }
+.post-body .mc-list p.mc-n.en .who { font: 400 9.5px/1.6 var(--la); letter-spacing: .2em; text-transform: uppercase; }
+.lang-en .mc-badge { font: 400 9.5px/1.5 var(--la); letter-spacing: .2em; text-transform: uppercase; }
+
+/* 「留言」入口 */
+.mc-entry { display: block; margin-top: 1.2em; font: 400 10.5px/1.6 var(--zh); letter-spacing: .3em; color: var(--faint); }
+.mc-list[hidden] + .mc-entry { margin-top: 0; }
+.mc-entry:hover { color: var(--sub); }
+.mc-entry[hidden] { display: none; }
+/* 全部展開時只看留言；入口要滑到（或點到）那一段才出現 */
+.mc-row:not(.is-hot) > .mc-side .mc-entry { display: none; }
+.lang-en .mc-entry, .lang-en .mc-write .lab, .lang-en .mc-write .name span, .lang-en .mc-other-label {
+  font: 400 10.5px/1.6 var(--la); letter-spacing: .2em; text-transform: uppercase;
+}
+
+/* 寫：只有底線，沒有框 */
+.mc-write { margin: 1.2em 0 0; }
+.mc-list[hidden] ~ .mc-write { margin-top: 0; }
+.mc-write[hidden] { display: none; }
+.mc-write .lab { display: block; margin: 0 0 .7em; font: 400 10.5px/1.6 var(--zh); letter-spacing: .3em; color: var(--sub); }
+.mc-write textarea, .mc-write input {
+  margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none;
+  -webkit-appearance: none; appearance: none;
+  font: 400 13px/1.9 var(--kai); letter-spacing: .05em; color: #3b3935;
+}
+.mc-write textarea {
+  display: block; width: 100%; min-height: 3.8em; padding-bottom: 7px; overflow: hidden; resize: none;
+  border-bottom: 1px solid rgba(0, 0, 0, .26);
+}
+.mc-write .name {
+  display: flex; align-items: baseline; gap: .9em; margin: 1.1em 0 0; padding-bottom: 4px;
+  border-bottom: 1px solid rgba(0, 0, 0, .26);
+  font: 400 10.5px/1.6 var(--zh); letter-spacing: .3em; color: var(--faint);
+}
+.mc-write .name span { white-space: nowrap; }
+.mc-write .name input { flex: 1; min-width: 0; line-height: 1.6; letter-spacing: .06em; }
+.mc-write textarea:focus, .mc-write .name:focus-within { border-bottom-color: var(--ink); }
+.mc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.prose .mc-write p.act, .mc-write p.act {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: .3em 1.2em; margin: 1em 0 0; text-align: left;
+  font-size: 12px; line-height: 1.6; letter-spacing: 0;
+}
+.mc-write .send {
+  font: 400 12px/1.6 var(--zh); letter-spacing: .3em; color: var(--ink); white-space: nowrap;
+  text-decoration: underline; text-decoration-color: rgba(0, 0, 0, .3); text-decoration-thickness: 1px; text-underline-offset: .4em;
+}
+.mc-write .send:hover { text-decoration-color: var(--ink); }
+.mc-write .send:disabled { color: var(--faint); cursor: default; }
+.mc-write .hint { font: 400 10.5px/1.5 var(--zh); letter-spacing: .06em; color: var(--faint); }
+.mc-write .hint.warn { color: var(--zhu); }
+.lang-en .mc-write .send { font: 400 12px/1.6 var(--la); letter-spacing: .2em; text-transform: uppercase; }
+.lang-en .mc-write .hint { font: italic 400 13px/1.5 var(--la); letter-spacing: .01em; }
+.prose .mc-side p.mc-done, .mc-side p.mc-done {
+  margin: 1.2em 0 0; font: 400 12.5px/1.8 var(--kai); letter-spacing: .04em; color: var(--sub); text-align: left; outline: 0;
+}
+.mc-list[hidden] ~ p.mc-done { margin-top: 0; }
+.lang-en .prose .mc-side p.mc-done { font: italic 400 14px/1.5 var(--la); letter-spacing: .01em; }
+
+/* 對不上段落的留言：文末一個很小的區塊，只有這種留言存在時才有 */
+.mc-other { margin: 40px 0 0; }
+.mc-other-label { display: flex; align-items: center; gap: 9px; font: 400 10.5px/1.6 var(--zh); letter-spacing: .3em; color: var(--faint); }
+.mc-other-label:hover, .mc-other.is-open .mc-other-label { color: var(--sub); }
+.mc-other.is-open .mc-pip { opacity: 1; background: var(--sub); }
+.mc-other .mc-list { margin: 1em 0 0; padding-left: 1.5em; max-width: 340px; }
+.mc-other .mc-list[hidden] { display: none; }
+
+/* 寬螢幕：左頁邊放得下 204px 的留言欄＋40px 間距（1380px 起，欄外還留 30px） */
+@media (min-width: 1380px) {
+  .mc-side { position: absolute; top: 7px; right: calc(100% + 40px); width: 204px; margin: 0; padding: 0; }
+}
+/* 窄螢幕：留言在段落正下方，段落本身可以點 */
+@media (max-width: 1379.98px) {
+  .mc-side .mc-write { max-width: 340px; }
+}
+@media (max-width: 719px) {
+  .mc-dot { left: -22px; top: 5px; }
+  .mc-row.is-writing:not(.has-comments)::before { left: -14px; top: 13px; }
+  .mc-toggle { position: static; align-self: flex-start; margin: -4px 0 0 -6px; padding: 8px 8px 8px 6px; }
+  /* 手機上輸入框字級不到 16px 會被 iOS 自動放大頁面 */
+  .mc-write textarea, .mc-write .name input { font-size: 16px; }
+}
+
 /* ── 換頁過場（瀏覽器原生 View Transitions；不支援的瀏覽器照常直接換頁） ── */
 @view-transition { navigation: auto; }
 ::view-transition { background: var(--paper); }

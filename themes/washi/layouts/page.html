@@ -47,4 +47,5 @@
     {{- end }}
   </article>
 </div>
+{{- if $isPost }}{{ partial "margin-comments.html" . }}{{ end }}
 {{- end }}

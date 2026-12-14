@@ -26,6 +26,8 @@ defaultContentLanguageInSubdir = false
 [params]
     description = "There is no try."
     author = "yehzu"
+    # 段落留言的後台（Cloudflare Worker）。拿掉這行，文章頁就不載入留言。
+    commentsAPI = "https://yehzu-comments.yehzu-comments.workers.dev"
 
     [[params.social]]
         name = "GitHub"
