@@ -497,8 +497,10 @@ a:hover { color: var(--ink); }
   text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .post-body .mc-list p.mc-n + p.mc-n { margin-top: 1.3em; }
+/* 署名靠右（留言內文靠左）。字距會在最後一個字後面多留 .2em，往右收回去，字的右緣才會貼齊留言欄右緣。 */
 .post-body .mc-list p.mc-n .who {
-  display: block; margin: .25em 0 0; font-size: 10.5px; line-height: 1.6; letter-spacing: .2em; color: var(--faint);
+  display: block; margin: .25em -.2em 0 0; font-size: 10.5px; line-height: 1.6; letter-spacing: .2em; color: var(--faint);
+  text-align: right;
 }
 .post-body .mc-list p.mc-n .who::before {
   content: ""; display: inline-block; width: 1.2em; height: 1px; margin: 0 .6em 0 0;
@@ -581,6 +583,12 @@ a:hover { color: var(--ink); }
   .mc-row:not(.has-comments) > .mc-side > .mc-entry {
     position: absolute; top: 1px; right: 10px; margin: 0; white-space: nowrap;
   }
+  /* 有留言的段落：入口在留言清單下方，靠右伸進那 40px 間距，右緣同樣離內文 10px，
+     跟沒有留言的段落的入口在同一條垂直線上。 */
+  .mc-row.has-comments > .mc-side > .mc-entry { margin-left: auto; margin-right: -30px; white-space: nowrap; }
+  /* 那條線也是段首小點的位置：留言清單排到後面段落的小點旁邊時，滑鼠往入口移會先碰到那個小點，這一段就收起來了。
+     滑鼠還在這一段（含它的留言欄）裡的時候，後面段落的小點先不接滑鼠；移進那一段的正文照樣會切過去。 */
+  .mc-row.has-comments:hover ~ .mc-row > .mc-dot { pointer-events: none; }
 }
 /* 窄螢幕：留言在段落正下方，段落本身可以點 */
 @media (max-width: 1379.98px) {
