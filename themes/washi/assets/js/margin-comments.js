@@ -14,7 +14,7 @@
   var BODY_MAX = 2000;
   var NAME_KEY = 'comments.name';
   var GAP = 26;          // 相鄰兩段的留言在頁邊至少隔這麼遠
-  var LEAVE_MS = 300;    // 滑鼠離開後多久收起（夠從段落移到頁邊）
+  var LEAVE_MS = 160;    // 滑鼠離開所有段落後多久收起；滑到另一段時不等，前一段立刻收
   // 左頁邊要放得下 204px 的留言欄＋40px 間距；跟 washi.css 的斷點是同一個數字。
   var WIDE = window.matchMedia('(min-width: 1380px)');
   var HOVER = window.matchMedia('(hover: hover)');
@@ -70,7 +70,7 @@
     var row = {
       id: id, idx: rows.length, el: wrap, p: p, comments: [],
       dot: null, side: null, list: null, entry: null, form: null,
-      hover: false, pinned: false, focus: false, writing: false, done: false, timer: 0,
+      hover: false, pinned: false, focus: false, writing: false, done: false, doneEl: null,
     };
     rows.push(row);
     byId[id] = row;
@@ -86,6 +86,8 @@
     row.el.classList.toggle('is-open', open);
     row.el.classList.toggle('is-hot', hot);
     row.el.classList.toggle('is-writing', row.writing);
+    // 只有一個「留言」入口的段落：入口貼在該段第一行旁邊，不跟著頁邊排位往下讓
+    row.el.classList.toggle('is-lone', open && !row.comments.length && !row.writing && !row.done);
     if (row.dot) row.dot.setAttribute('aria-expanded', open ? 'true' : 'false');
     scheduleLay();
   }
@@ -98,17 +100,45 @@
     closeForm(row);
   }
 
+  // 寬螢幕上同一時間只有一段是開著的：某一段成為 active（滑到、focus、點小點），
+  // 其他段同步收起，不等延遲。只有寫到一半的輸入區（有游標或有字）會留著。
+  var active = null;
+  var leaveTimer = 0;
+  function activate(row) {
+    clearTimeout(leaveTimer);
+    active = row;
+    rows.forEach(function (other) {
+      if (other === row) return;
+      if (!(other.hover || other.pinned || other.focus || other.done)) return;
+      other.hover = other.pinned = other.focus = false;
+      clearDone(other);
+      settle(other);
+      update(other);
+    });
+  }
+
+  // 送出後那句「收到了」收掉時，把「留言」入口還回來。
+  function clearDone(row) {
+    row.done = false;
+    if (!row.doneEl) return;
+    row.doneEl.parentNode.removeChild(row.doneEl);
+    row.doneEl = null;
+    row.entry.hidden = false;
+  }
+
   function bind(row) {
+    // 段落和它的頁邊區（.mc-side 是 .mc-row 的子元素，中間的空隙也算在它的範圍裡）是同一個 hover 範圍。
     row.el.addEventListener('mouseenter', function () {
       if (!WIDE.matches || !HOVER.matches) return;
-      clearTimeout(row.timer);
+      activate(row);
       row.hover = true;
       update(row);
     });
     row.el.addEventListener('mouseleave', function () {
       if (!row.hover) return;
-      clearTimeout(row.timer);
-      row.timer = setTimeout(function () {
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(function () {
+        if (active === row) active = null;
         row.hover = false;
         settle(row);
         update(row);
@@ -116,6 +146,7 @@
     });
     row.el.addEventListener('focusin', function () {
       if (!WIDE.matches) return;
+      activate(row);
       row.focus = true;
       update(row);
     });
@@ -140,8 +171,9 @@
   function togglePin(row) {
     var open = row.el.classList.contains('is-open');
     row.pinned = !open || !row.pinned && WIDE.matches;
+    if (row.pinned && WIDE.matches) activate(row);
     if (!row.pinned) {
-      row.done = false;
+      clearDone(row);
       settle(row);
     }
     update(row);
@@ -297,7 +329,8 @@
             form.parentNode.replaceChild(done, form);
             row.form = null;
             row.writing = false;
-            row.done = true; // 收到的那句話留在原地，不跟著滑鼠收掉
+            row.doneEl = done;
+            row.done = true; // 收到的那句話留在原地，滑到別段才收
             update(row);
             done.focus({ preventScroll: true });
             return;
@@ -335,7 +368,7 @@
       var s = row.side;
       if (!s) return;
       s.style.top = '';
-      if (!wide || !row.el.classList.contains('is-open')) return;
+      if (!wide || !row.el.classList.contains('is-open') || row.el.classList.contains('is-lone')) return;
       var r = s.getBoundingClientRect();
       var y = r.top + window.pageYOffset;
       if (y < last + GAP) {
