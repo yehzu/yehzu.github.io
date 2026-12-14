@@ -365,6 +365,22 @@ a:hover { color: var(--ink); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* 站主回覆：縮排，名字旁一個小小的「作者」 */
+.comment-replies { list-style: none; margin: 1.3em 0 0; padding: 0 0 0 2em; }
+.comment-reply { margin: 0 0 1.3em; }
+.comment-reply:last-child { margin-bottom: 0; }
+.comment-meta .comment-badge {
+  margin-left: -.5em;
+  padding: 0 5px 0 calc(5px + .2em);
+  border: 1px solid var(--faint);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: .2em;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.lang-en .comment-meta .comment-badge { padding: 0 6px 0 calc(6px + .16em); font: 400 11px/1.6 var(--la); letter-spacing: .16em; text-transform: uppercase; }
 .comments-quiet, .comments-done { margin: 0 0 56px; font-size: 14px; letter-spacing: .08em; color: var(--sub); }
 .comments-done { margin-bottom: 0; outline: 0; }
 .lang-en .comment-name { font: 600 17px/1.6 var(--la); letter-spacing: .01em; }
@@ -432,6 +448,7 @@ a:hover { color: var(--ink); }
 .comments--b .comment-name { font-size: 13px; }
 .comments--b .comment-date { font-size: 11px; }
 .comments--b .comment-body { font-size: 14px; line-height: 1.95; color: #45433f; }
+.comments--b .comment-replies { padding-left: 1.6em; }
 .lang-en .comments--b .comments-title { font: 400 13px/1.6 var(--la); letter-spacing: .24em; text-transform: uppercase; }
 .lang-en .comments--b .comment-name { font-size: 16px; }
 .lang-en .comments--b .comment-date { font-size: 14px; }
@@ -511,6 +528,7 @@ a:hover { color: var(--ink); }
   .comments-list, .comments-quiet { margin-bottom: 44px; }
   .comments-field input { max-width: none; }
   .lang-en .comment-body { font-size: 18px; }
+  .comment-replies { padding-left: 1.2em; }
   .comments--a { margin-inline: calc(-1 * var(--pad)); padding: 40px var(--pad) 44px; }
   .comments--b .comment { padding-left: 1.1em; }
   .comments--c { margin-inline: -8px; padding: 44px 20px 40px; }

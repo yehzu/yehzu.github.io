@@ -47,3 +47,5 @@ other = "Too many comments in a short while. Try again in ten minutes."
 other = "Can't reach the server right now. Please try again later."
 [commentsLoadFailed]
 other = "Comments can't be loaded right now."
+[commentsAuthor]
+other = "Author"

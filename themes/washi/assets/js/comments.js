@@ -38,33 +38,51 @@
     return y + '年' + zhNum(d.getMonth() + 1) + '月' + zhNum(d.getDate()) + '日';
   }
 
+  // 一則留言或一則站主回覆：名字、（作者標記）、日期、內文
+  function entry(c, isReply) {
+    var li = document.createElement('li');
+    li.className = isReply ? 'comment-reply' : 'comment';
+
+    var meta = document.createElement('p');
+    meta.className = 'comment-meta';
+    var name = document.createElement('span');
+    name.className = 'comment-name';
+    name.textContent = c.name;
+    meta.appendChild(name);
+    if (isReply) {
+      var badge = document.createElement('span');
+      badge.className = 'comment-badge';
+      badge.textContent = root.dataset.tAuthor;
+      meta.appendChild(badge);
+    }
+    var d = new Date(c.created_at);
+    if (!isNaN(d)) {
+      var time = document.createElement('time');
+      time.className = 'comment-date';
+      time.dateTime = c.created_at;
+      time.textContent = formatDate(d);
+      meta.appendChild(time);
+    }
+
+    var body = document.createElement('p');
+    body.className = 'comment-body';
+    body.textContent = c.body;
+
+    li.appendChild(meta);
+    li.appendChild(body);
+    return li;
+  }
+
   function render(comments) {
     list.textContent = '';
     comments.forEach(function (c) {
-      var li = document.createElement('li');
-      li.className = 'comment';
-
-      var meta = document.createElement('p');
-      meta.className = 'comment-meta';
-      var name = document.createElement('span');
-      name.className = 'comment-name';
-      name.textContent = c.name;
-      meta.appendChild(name);
-      var d = new Date(c.created_at);
-      if (!isNaN(d)) {
-        var time = document.createElement('time');
-        time.className = 'comment-date';
-        time.dateTime = c.created_at;
-        time.textContent = formatDate(d);
-        meta.appendChild(time);
+      var li = entry(c, false);
+      if (c.replies && c.replies.length) {
+        var replies = document.createElement('ol');
+        replies.className = 'comment-replies';
+        c.replies.forEach(function (r) { replies.appendChild(entry(r, true)); });
+        li.appendChild(replies);
       }
-
-      var body = document.createElement('p');
-      body.className = 'comment-body';
-      body.textContent = c.body;
-
-      li.appendChild(meta);
-      li.appendChild(body);
       list.appendChild(li);
     });
     list.hidden = comments.length === 0;

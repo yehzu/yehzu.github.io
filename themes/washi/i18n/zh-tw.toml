@@ -40,3 +40,5 @@ other = "留言太頻繁了，過十分鐘再試。"
 other = "現在連不上，請稍後再試。"
 [commentsLoadFailed]
 other = "留言暫時讀不到。"
+[commentsAuthor]
+other = "作者"
