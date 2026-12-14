@@ -1,0 +1,11 @@
+{{- /* 數學式：build 時用 Hugo 內建的 KaTeX 轉成 HTML＋MathML，瀏覽器不需要跑 JS。
+       區塊用 $$…$$ 或 \[…\]，行內用 \(…\)（見 hugo.toml 的 passthrough 設定）。 */ -}}
+{{- $block := eq .Type "block" }}
+{{- .Page.Store.Set "hasMath" true }}
+{{- with try (transform.ToMath .Inner (dict "displayMode" $block "output" "htmlAndMathml")) }}
+  {{- with .Err }}
+    {{- errorf "數學式轉換失敗：%s（%s）" . $.Position }}
+  {{- else }}
+    {{- if $block }}<div class="math-block">{{ .Value }}</div>{{ else }}{{ .Value }}{{ end }}
+  {{- end }}
+{{- end -}}
