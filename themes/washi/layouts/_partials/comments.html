@@ -1,0 +1,45 @@
+{{- /* 留言：不用登入，站主核准後才顯示。沒有 JS 時整塊不出現。
+       後台位址在 hugo.toml 的 params.commentsAPI；沒設就不輸出。 */ -}}
+{{- with site.Params.commentsAPI }}
+<section class="comments" id="comments" hidden
+  data-api="{{ . }}"
+  data-slug="{{ $.RelPermalink }}"
+  data-lang="{{ site.Language.Lang }}"
+  data-t-required="{{ T "commentsRequired" }}"
+  data-t-name-long="{{ T "commentsNameTooLong" }}"
+  data-t-body-long="{{ T "commentsBodyTooLong" }}"
+  data-t-rate="{{ T "commentsRateLimited" }}"
+  data-t-offline="{{ T "commentsOffline" }}"
+  data-t-load-failed="{{ T "commentsLoadFailed" }}">
+  <h2 class="comments-title">{{ T "comments" }}</h2>
+  <ol class="comments-list" hidden></ol>
+  <p class="comments-quiet" hidden>{{ T "commentsEmpty" }}</p>
+  <form class="comments-form" novalidate>
+    <p class="comments-field">
+      <label for="c-name">{{ T "commentsName" }}</label>
+      <input id="c-name" name="name" type="text" maxlength="40" autocomplete="nickname" required>
+    </p>
+    <p class="comments-field">
+      <label for="c-body">{{ T "commentsBody" }}</label>
+      <textarea id="c-body" name="body" rows="4" required></textarea>
+    </p>
+    {{- /* 蜜罐：人看不到也碰不到，機器人填了就不存 */}}
+    <p class="comments-hp" aria-hidden="true">
+      <label for="c-website">Website</label>
+      <input id="c-website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </p>
+    <p class="comments-actions">
+      <button type="submit">{{ T "commentsSend" }}</button>
+      <span class="comments-note" role="status" aria-live="polite"></span>
+    </p>
+  </form>
+  <p class="comments-done" tabindex="-1" hidden>{{ T "commentsReceived" }}</p>
+</section>
+{{- $js := resources.Get "js/comments.js" }}
+{{- if hugo.IsProduction }}
+{{- $js = $js | minify | fingerprint }}
+<script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+{{- else }}
+<script defer src="{{ $js.RelPermalink }}"></script>
+{{- end }}
+{{- end }}

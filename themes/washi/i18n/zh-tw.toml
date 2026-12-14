@@ -16,3 +16,27 @@ other = "這一頁不在這裡。"
 other = "回到首頁"
 [nothingYet]
 other = "還沒有文章。"
+[comments]
+other = "留言"
+[commentsEmpty]
+other = "這裡還沒有留言。"
+[commentsName]
+other = "暱稱"
+[commentsBody]
+other = "內容"
+[commentsSend]
+other = "送出"
+[commentsReceived]
+other = "收到了，站主看過後會顯示。"
+[commentsRequired]
+other = "暱稱和內容都要填。"
+[commentsNameTooLong]
+other = "暱稱太長了，最多四十個字。"
+[commentsBodyTooLong]
+other = "內容太長了，最多兩千個字。"
+[commentsRateLimited]
+other = "留言太頻繁了，過十分鐘再試。"
+[commentsOffline]
+other = "現在連不上，請稍後再試。"
+[commentsLoadFailed]
+other = "留言暫時讀不到。"

@@ -40,6 +40,7 @@
     {{- if and (not $zh) $orig }}
     <p class="orig">{{ T "originallyChinese" }} · <a href="{{ $orig.RelPermalink }}" lang="zh-Hant">{{ T "readOriginal" }} →</a></p>
     {{- end }}
+    {{- if $isPost }}{{ partial "comments.html" . }}{{ end }}
   </article>
 </div>
 {{- end }}

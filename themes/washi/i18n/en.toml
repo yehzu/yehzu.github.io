@@ -23,3 +23,27 @@ other = "This page isn't here."
 other = "Back home"
 [nothingYet]
 other = "Nothing here yet."
+[comments]
+other = "Comments"
+[commentsEmpty]
+other = "No comments here yet."
+[commentsName]
+other = "Name"
+[commentsBody]
+other = "Comment"
+[commentsSend]
+other = "Send"
+[commentsReceived]
+other = "Received. It will appear once the author has read it."
+[commentsRequired]
+other = "Both a name and a comment are needed."
+[commentsNameTooLong]
+other = "That name is too long. Forty characters at most."
+[commentsBodyTooLong]
+other = "That comment is too long. Two thousand characters at most."
+[commentsRateLimited]
+other = "Too many comments in a short while. Try again in ten minutes."
+[commentsOffline]
+other = "Can't reach the server right now. Please try again later."
+[commentsLoadFailed]
+other = "Comments can't be loaded right now."
