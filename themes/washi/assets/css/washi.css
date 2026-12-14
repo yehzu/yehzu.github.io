@@ -539,7 +539,13 @@ a:hover { color: var(--ink); }
 
 /* 寬螢幕：左頁邊放得下 204px 的留言欄＋40px 間距（1380px 起，欄外還留 30px） */
 @media (min-width: 1380px) {
-  .mc-side { position: absolute; top: 7px; right: calc(100% + 40px); width: 204px; margin: 0; padding: 0; }
+  /* 留言欄 204px，右緣離內文 40px（中間是段首小點與「留言」入口的位置）。那 40px 算在欄的 padding 裡，
+     滑鼠從段落移到頁邊時不會離開這一段的 hover 範圍。 */
+  .mc-side { position: absolute; top: 7px; right: 100%; width: 244px; min-height: 34px; margin: 0; padding: 0 40px 0 0; }
+  /* 沒有留言的段落：「留言」入口貼在該段第一行左邊，就是小點會在的位置 */
+  .mc-row:not(.has-comments) > .mc-side > .mc-entry {
+    position: absolute; top: 1px; right: 10px; margin: 0; white-space: nowrap;
+  }
 }
 /* 窄螢幕：留言在段落正下方，段落本身可以點 */
 @media (max-width: 1379.98px) {
