@@ -28,6 +28,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+TC:wght@400;500;600;900&display=swap">
+{{- /* KaTeX 樣式只在有數學式的頁面載入。先讓內文渲染一次，render-passthrough 才會立起 hasMath。 */}}
+{{- $mathPage := . }}
+{{- if .IsHome }}{{ with index (where site.RegularPages "Section" "posts").ByDate.Reverse 0 }}{{ $mathPage = . }}{{ end }}{{ end }}
+{{- $noop := $mathPage.Summary }}{{ $noop = $mathPage.WordCount }}
+{{- if $mathPage.Store.Get "hasMath" }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
+{{- end }}
 {{- $css := slice (resources.Get "css/washi.css") (resources.Get "css/chroma.css") | resources.Concat "css/site.css" }}
 {{- if hugo.IsProduction }}
 {{- $css = $css | minify | fingerprint }}

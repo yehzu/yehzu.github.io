@@ -14,6 +14,14 @@ defaultContentLanguageInSubdir = false
     lineNos = false
     noClasses = false
     style = "algol_nu"
+  # 數學式：讓 Goldmark 原樣放行分隔符內的 LaTeX（不吃反斜線、底線），
+  # 再交給 themes/washi/layouts/_markup/render-passthrough.html 轉成 KaTeX。
+  # 行內刻意不開 $…$，免得文章裡的金額（$100）被當成數學式。
+  [markup.goldmark.extensions.passthrough]
+    enable = true
+    [markup.goldmark.extensions.passthrough.delimiters]
+      block = [['$$', '$$'], ['\[', '\]']]
+      inline = [['\(', '\)']]
 
 [params]
     description = "There is no try."
