@@ -23,3 +23,33 @@ other = "This page isn't here."
 other = "Back home"
 [nothingYet]
 other = "Nothing here yet."
+[mcComment]
+other = "Comment"
+[mcSend]
+other = "Send"
+[mcHint]
+other = "Shown after the author reads it."
+[mcReceived]
+other = "Received. Shown after the author reads it."
+[mcName]
+other = "Name"
+[mcAuthor]
+other = "Author"
+[mcShow]
+other = "Show comments"
+[mcHide]
+other = "Hide comments"
+[mcParagraph]
+other = "Comments on this paragraph"
+[mcOther]
+other = "Other comments"
+[mcRequired]
+other = "A name and a comment are both needed."
+[mcNameTooLong]
+other = "Forty characters at most for the name."
+[mcBodyTooLong]
+other = "Two thousand characters at most."
+[mcRateLimited]
+other = "Too many in a short while. Try again in ten minutes."
+[mcOffline]
+other = "Can't reach the server right now. Please try again later."

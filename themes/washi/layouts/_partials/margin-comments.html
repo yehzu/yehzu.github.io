@@ -1,0 +1,30 @@
+{{- /* 段落留言：留言掛在各段落旁邊（寬螢幕在左頁邊，窄螢幕在段落下方），平常收著。
+       這裡只輸出設定與腳本，所有介面都由 JS 建出來；沒有 JS 時頁面就是乾淨的文章。
+       後台位址在 hugo.toml 的 params.commentsAPI；沒設就不輸出。 */ -}}
+{{- with site.Params.commentsAPI }}
+<div id="mc-config" hidden
+  data-api="{{ . }}"
+  data-slug="{{ $.RelPermalink }}"
+  data-t-comment="{{ T "mcComment" }}"
+  data-t-send="{{ T "mcSend" }}"
+  data-t-hint="{{ T "mcHint" }}"
+  data-t-received="{{ T "mcReceived" }}"
+  data-t-name="{{ T "mcName" }}"
+  data-t-author="{{ T "mcAuthor" }}"
+  data-t-show="{{ T "mcShow" }}"
+  data-t-hide="{{ T "mcHide" }}"
+  data-t-paragraph="{{ T "mcParagraph" }}"
+  data-t-other="{{ T "mcOther" }}"
+  data-t-required="{{ T "mcRequired" }}"
+  data-t-name-long="{{ T "mcNameTooLong" }}"
+  data-t-body-long="{{ T "mcBodyTooLong" }}"
+  data-t-rate="{{ T "mcRateLimited" }}"
+  data-t-offline="{{ T "mcOffline" }}"></div>
+{{- $js := resources.Get "js/margin-comments.js" }}
+{{- if hugo.IsProduction }}
+{{- $js = $js | minify | fingerprint }}
+<script defer src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
+{{- else }}
+<script defer src="{{ $js.RelPermalink }}"></script>
+{{- end }}
+{{- end }}
