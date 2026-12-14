@@ -5,6 +5,7 @@
   --sub: #6e6b65;
   --faint: #9d998f;
   --line: rgba(0, 0, 0, .09);
+  --code-bg: rgba(0, 0, 0, .022);
   --zh: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --la: "Cormorant Garamond", "Garamond", "Times New Roman", serif;
   --frame: 960px;
@@ -298,29 +299,40 @@ a:hover { color: var(--ink); }
 .prose th, .prose td { border-bottom: 1px solid var(--line); padding: .5em .6em; text-align: left; }
 .prose th { font-weight: 400; color: var(--sub); }
 .prose code {
-  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: .84em;
+  font-style: normal;
   letter-spacing: 0;
   padding: .1em .35em;
-  background: rgba(0, 0, 0, .045);
+  background: var(--code-bg);
   border-radius: 2px;
 }
+/* 程式碼區塊：與內文同寬、左右對齊內文；長行橫向捲動，不換行 */
 .prose pre {
   margin: 1.6em 0;
   padding: 1.1em 1.3em;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-x: auto;
-  background: rgba(0, 0, 0, .035);
-  border-left: 1px solid var(--line);
+  background: var(--code-bg);
+  border-radius: 2px;
   font-size: 13px;
   line-height: 1.75;
   letter-spacing: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, .1) transparent;
+}
+.prose pre:hover, .prose pre:focus-within { scrollbar-color: rgba(0, 0, 0, .28) transparent; }
+@supports not (scrollbar-color: auto) {
+  .prose pre::-webkit-scrollbar { height: 5px; }
+  .prose pre::-webkit-scrollbar-track { background: transparent; }
+  .prose pre::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .1); border-radius: 3px; }
+  .prose pre:hover::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, .28); }
 }
 .prose pre code { padding: 0; background: none; font-size: inherit; }
-.prose .highlight { margin: 1.6em 0; }
+.prose .highlight { margin: 1.6em 0; max-width: 100%; }
 .prose p:has(code) { text-align: left; }
 @media (min-width: 900px) {
-  /* 程式碼可以往右邊的留白多伸一點，少一點橫向捲動 */
-  .prose .highlight, .prose > pre { width: min(640px, calc(100% + 200px)); }
   /* 英文標題橫排，給它比內文寬一點的空間 */
   .en-title { width: min(680px, calc(100% + 220px)); max-width: none; }
 }
