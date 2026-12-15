@@ -152,7 +152,8 @@ for (let i = 0; i < list.length; i++) {
   const was = old[url];
   let now;
   if (head.sure && !head.embed) now = { embed: false, why: head.why };                 // 對方明講不准，或已失效
-  else if (!head.sure) now = { embed: false, why: head.why };                           // 標頭這關就查不出來（連線不穩、被擋）：不嵌，這種站今天嵌得進來、明天可能就是空白
+  else if (!head.sure && !browser && was) now = { embed: was.embed, why: was.why };     // 部署時這次查不出來（被擋、逾時）：沿用 repo 裡的結果，不因為一次連不上就改
+  else if (!head.sure) now = { embed: false, why: head.why };                           // 實測時標頭這關就查不出來（連線不穩、被擋）：不嵌，這種站今天嵌得進來、明天可能就是空白
   else if (browser) now = await render(browser, url);                                    // 標頭過關：再讓瀏覽器實際看一次
   else if (was) now = { embed: was.embed, why: was.why };                                // 沒開瀏覽器：沿用原本的    // 沒開瀏覽器：沿用原本的
   else now = { embed: false, why: 'needs --browser check' };                             // 新連結沒經瀏覽器看過，不嵌

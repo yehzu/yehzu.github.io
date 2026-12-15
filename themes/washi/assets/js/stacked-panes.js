@@ -323,8 +323,8 @@
   // 卡上的字和圖都不存在這個站：點的當下向後台（t.previewApi，一支只認本站連結清單的 Worker）要
   // 網站名、標題、簡介、封面圖網址。回來的東西一律當純文字放。要不到（沒設後台、逾時、對方擋）就是只有網域的那一版。
   var previews = {};   // 網址 → Promise<資料或 null>
-  var PREVIEW_WAIT = 6000;   // 後台最多等這麼久
-  var IMG_WAIT = 2500;       // 資料回來後，封面圖最多再等這麼久；來不及就當沒有圖，卡片不會晚一步才被圖撐開
+  var PREVIEW_WAIT = 4000;   // 後台最多等這麼久（它自己抓對方最多 5 秒；等不到的這次先出只有網域的版本，它抓完會存著，下次就有）
+  var IMG_WAIT = 1500;       // 資料回來後，封面圖最多再等這麼久；來不及就當沒有圖，卡片不會晚一步才被圖撐開
   function preview(href) {
     if (previews[href]) return previews[href];
     if (!t.previewApi) return (previews[href] = Promise.resolve(null));
@@ -408,13 +408,20 @@
     };
 
     if (!t.previewApi) { draw(null, null); return; }
-    // 佔位：一行標題、一行小字、兩行簡介
+    // 佔位：一行標題、一行小字、兩行簡介；「前往原網站」一開始就在，等的時候也走得了
     c.textContent = '';
     c.classList.add('is-waiting');
     var ghost = el('div', 'sp-card-ghost');
     ghost.setAttribute('aria-hidden', 'true');
     ['t', 's', 'd', 'd'].forEach(function (k) { ghost.appendChild(el('i', 'sp-ghost-' + k)); });
     c.appendChild(ghost);
+    var early = el('a', 'sp-card-go');
+    early.href = p.path;
+    early.target = '_blank';
+    early.rel = 'noopener';
+    early.appendChild(el('span', '', t.tVisit));
+    early.appendChild(el('span', 'sp-card-arrow', '↗'));
+    c.appendChild(early);
     preview(p.path).then(function (d) {
       if (p.dead) return;
       if (!d || !d.image) { draw(d, null); return; }

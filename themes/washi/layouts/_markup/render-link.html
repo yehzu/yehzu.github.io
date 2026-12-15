@@ -5,7 +5,9 @@
        ・其餘的：data-sp-card，側頁裡是一張預覽卡，內容是點的當下向 params.linkPreviewAPI 要的 */ -}}
 {{- $dest := .Destination -}}
 {{- $ext := or (strings.HasPrefix $dest "http://") (strings.HasPrefix $dest "https://") -}}
+{{- /* 清單裡沒有的站外連結（腳本沒認出來的寫法）什麼標記都不加，就是開新分頁：後台只認清單裡的網址 */ -}}
 {{- $embed := false -}}
-{{- if $ext }}{{ with hugo.Data.embeds }}{{ with index .urls $dest }}{{ $embed = .embed }}{{ end }}{{ end }}{{ end -}}
-<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} target="_blank" rel="noopener"{{ if $embed }} data-sp-embed{{ else }} data-sp-card{{ end }}{{ end }}>{{ .Text }}</a>
+{{- $known := false -}}
+{{- if $ext }}{{ with hugo.Data.embeds }}{{ with index .urls $dest }}{{ $known = true }}{{ $embed = .embed }}{{ end }}{{ end }}{{ end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} target="_blank" rel="noopener"{{ if $embed }} data-sp-embed{{ else if $known }} data-sp-card{{ end }}{{ end }}>{{ .Text }}</a>
 {{- /**/ -}}
