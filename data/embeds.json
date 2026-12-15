@@ -6,11 +6,7 @@
     },
     "https://join.heptabase.com?invite-acc-id=20e33405-8505-4972-a475-e0eedc0680b6": {
       "embed": false,
-      "why": "browser: blocked (net::ERR_BLOCKED_BY_RESPONSE)",
-      "card": {
-        "title": "Heptabase",
-        "desc": "Create visual playgrounds for your notes."
-      }
+      "why": "browser: blocked (net::ERR_BLOCKED_BY_RESPONSE)"
     },
     "https://lynnihlin.com/portfolio-posts/learner/": {
       "embed": false,
@@ -18,21 +14,11 @@
     },
     "https://readingoutpost.com/heptabase-alan/": {
       "embed": false,
-      "why": "x-frame-options",
-      "card": {
-        "site": "閱讀前哨站",
-        "title": "專訪 Heptabase 創辦人詹雨安，他如何閱讀、學習和管理知識？",
-        "desc": "Alan 還談了 Heptabase 和其他筆記軟體的差異、推薦好書。"
-      }
+      "why": "x-frame-options"
     },
     "https://www.eslite.com/product/1001247312485837": {
       "embed": false,
-      "why": "x-frame-options",
-      "card": {
-        "site": "誠品線上",
-        "title": "發現我的天才: 打開34個天賦的禮物 (修訂版)",
-        "desc": "一生必備的命運之書探索天才唯一經典，15年紀念發行人生真正的悲哀並非能力不足，而在於未能利用與生俱來的能力。"
-      }
+      "why": "x-frame-options"
     }
   }
 }

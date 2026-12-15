@@ -2,21 +2,10 @@
        桌機上 stacked-panes.js 會改成從右邊滑開一個側頁，側頁裡放什麼看 data/embeds.json
        （scripts/check-embeds.mjs 產生）：
        ・對方准許嵌入的：data-sp-embed，側頁裡就是那個網頁
-       ・其餘的：data-sp-card，側頁裡是一張我們自己排的預覽卡，欄位是建置時抓的（有幾個放幾個） */ -}}
+       ・其餘的：data-sp-card，側頁裡是一張預覽卡，內容是點的當下向 params.linkPreviewAPI 要的 */ -}}
 {{- $dest := .Destination -}}
 {{- $ext := or (strings.HasPrefix $dest "http://") (strings.HasPrefix $dest "https://") -}}
-{{- $info := dict -}}
-{{- if $ext }}{{ with hugo.Data.embeds }}{{ with index .urls $dest }}{{ $info = . }}{{ end }}{{ end }}{{ end -}}
-<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}
-{{- if $ext }} target="_blank" rel="noopener"
-  {{- if $info.embed }} data-sp-embed
-  {{- else }} data-sp-card
-    {{- with $info.card }}
-      {{- with .site }} data-sp-site="{{ . }}"{{ end }}
-      {{- with .title }} data-sp-title="{{ . }}"{{ end }}
-      {{- with .desc }} data-sp-desc="{{ . }}"{{ end }}
-      {{- with .image }} data-sp-img="{{ . | relURL }}" data-sp-img-w="{{ $info.card.w }}" data-sp-img-h="{{ $info.card.h }}"{{ end }}
-    {{- end }}
-  {{- end }}
-{{- end }}>{{ .Text }}</a>
+{{- $embed := false -}}
+{{- if $ext }}{{ with hugo.Data.embeds }}{{ with index .urls $dest }}{{ $embed = .embed }}{{ end }}{{ end }}{{ end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} target="_blank" rel="noopener"{{ if $embed }} data-sp-embed{{ else }} data-sp-card{{ end }}{{ end }}>{{ .Text }}</a>
 {{- /**/ -}}

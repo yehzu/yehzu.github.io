@@ -319,54 +319,104 @@
     if (a.hasAttribute('data-sp-embed')) frameIn(p);
     else cardIn(p, a);
   }
-  // 預覽卡：排法跟滑開的文章同一套——標題、標題下一行小字（文章是日期，這裡是網站名與網域）、一段內文字級的簡介，
-  // 最後一顆「前往原網站」。欄位都是建置時寫在連結上的，有幾個放幾個；什麼都沒有的話，標題就是網域。
+  // ── 預覽卡 ──────────────────────────────────
+  // 卡上的字和圖都不存在這個站：點的當下向後台（t.previewApi，一支只認本站連結清單的 Worker）要
+  // 網站名、標題、簡介、封面圖網址。回來的東西一律當純文字放。要不到（沒設後台、逾時、對方擋）就是只有網域的那一版。
+  var previews = {};   // 網址 → Promise<資料或 null>
+  var PREVIEW_WAIT = 6000;   // 後台最多等這麼久
+  var IMG_WAIT = 2500;       // 資料回來後，封面圖最多再等這麼久；來不及就當沒有圖，卡片不會晚一步才被圖撐開
+  function preview(href) {
+    if (previews[href]) return previews[href];
+    if (!t.previewApi) return (previews[href] = Promise.resolve(null));
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, PREVIEW_WAIT);
+    var job = fetch(t.previewApi.replace(/\/$/, '') + '/preview?url=' + encodeURIComponent(href), { signal: ctl ? ctl.signal : undefined, credentials: 'omit' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (d) {
+        clearTimeout(timer);
+        if (!d || typeof d !== 'object') return null;
+        var str = function (v) { return typeof v === 'string' ? v.trim() : ''; };
+        var out = { site: str(d.site), title: str(d.title), desc: str(d.desc), image: /^https:\/\//.test(str(d.image)) ? str(d.image) : '' };
+        return out.title || out.desc || out.site ? out : null;
+      })
+      .catch(function () { clearTimeout(timer); return null; });
+    // 要不到的不記著，下次點再試
+    job.then(function (d) { if (!d) delete previews[href]; });
+    return (previews[href] = job);
+  }
+  // 封面圖由讀者的瀏覽器直接向對方要，不帶來源網址。載得到才回傳那個 <img>；載不到、太慢、太小都回傳 null。
+  function coverOf(src) {
+    return new Promise(function (done) {
+      if (!src) { done(null); return; }
+      var img = el('img');
+      var timer = setTimeout(function () { done(null); }, IMG_WAIT);
+      img.alt = '';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.onload = function () { clearTimeout(timer); done(img.naturalWidth >= 200 && img.naturalHeight >= 120 ? img : null); };
+      img.onerror = function () { clearTimeout(timer); done(null); };
+      img.src = src;
+    });
+  }
+
+  // 排法跟滑開的文章同一套——標題、標題下一行小字（文章是日期，這裡是網站名與網域）、一段內文字級的簡介，
+  // 最後一行「前往原網站」。資料回來前先放幾條灰線佔住位置；回來了整張一次換上，不會一塊一塊跳出來。
   function cardIn(p, a) {
-    var d = a.dataset;
     var host = '';
     try { host = new URL(p.path).hostname.replace(/^www\./, ''); } catch (e) {}
     var c = p.content;
-    c.textContent = '';
     c.classList.add('sp-card');
-    var title = d.spTitle || host || a.textContent.trim();
-    name(p, title);
+    name(p, a.textContent.trim() || host);
 
-    var head = el('header', 'sp-head');
-    head.appendChild(el('h2', 'sp-title', title));
-    var from = el('p', 'sp-date sp-card-from');
-    if (d.spSite) from.appendChild(el('span', '', d.spSite));
-    if (d.spTitle && host) from.appendChild(el('span', 'sp-card-host', host));
-    if (!from.firstChild) from.appendChild(el('span', '', t.tExternal));
-    head.appendChild(from);
-    c.appendChild(head);
-
-    if (d.spImg) {
-      var fig = el('div', 'sp-card-img');
-      var img = el('img');
-      img.alt = '';
-      img.decoding = 'async';
-      if (+d.spImgW && +d.spImgH) {
-        img.width = +d.spImgW; img.height = +d.spImgH;
+    var draw = function (d, img) {
+      if (p.dead) return;
+      c.textContent = '';
+      var title = (d && d.title) || host || a.textContent.trim();
+      name(p, title);
+      if (p.el.isConnected) lay();
+      var head = el('header', 'sp-head');
+      head.appendChild(el('h2', 'sp-title', title));
+      var from = el('p', 'sp-date sp-card-from');
+      if (d && d.site) from.appendChild(el('span', '', d.site));
+      if (d && d.title && host) from.appendChild(el('span', 'sp-card-host', host));
+      if (!from.firstChild) from.appendChild(el('span', '', t.tExternal));
+      head.appendChild(from);
+      c.appendChild(head);
+      if (img) {
+        var fig = el('div', 'sp-card-img');
         // 直的圖（書的封面）不放滿整欄，免得一張圖就佔掉整個畫面
-        if (+d.spImgH > +d.spImgW) fig.classList.add('is-tall');
+        if (img.naturalHeight > img.naturalWidth) fig.classList.add('is-tall');
+        fig.appendChild(img);
+        c.appendChild(fig);
       }
-      img.addEventListener('error', function () { if (fig.parentNode) fig.parentNode.removeChild(fig); });
-      img.src = d.spImg;
-      fig.appendChild(img);
-      c.appendChild(fig);
-    }
-    if (d.spDesc) {
-      var body = el('div', 'prose');
-      body.appendChild(el('p', '', d.spDesc));
-      c.appendChild(body);
-    }
-    var go = el('a', 'sp-card-go');
-    go.href = p.path;
-    go.target = '_blank';
-    go.rel = 'noopener';
-    go.appendChild(el('span', '', t.tVisit));
-    go.appendChild(el('span', 'sp-card-arrow', '↗'));
-    c.appendChild(go);
+      if (d && d.desc) {
+        var body = el('div', 'prose');
+        body.appendChild(el('p', '', d.desc));
+        c.appendChild(body);
+      }
+      var go = el('a', 'sp-card-go');
+      go.href = p.path;
+      go.target = '_blank';
+      go.rel = 'noopener';
+      go.appendChild(el('span', '', t.tVisit));
+      go.appendChild(el('span', 'sp-card-arrow', '↗'));
+      c.appendChild(go);
+      c.classList.remove('is-waiting');
+    };
+
+    if (!t.previewApi) { draw(null, null); return; }
+    // 佔位：一行標題、一行小字、兩行簡介
+    c.textContent = '';
+    c.classList.add('is-waiting');
+    var ghost = el('div', 'sp-card-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ['t', 's', 'd', 'd'].forEach(function (k) { ghost.appendChild(el('i', 'sp-ghost-' + k)); });
+    c.appendChild(ghost);
+    preview(p.path).then(function (d) {
+      if (p.dead) return;
+      if (!d || !d.image) { draw(d, null); return; }
+      coverOf(d.image).then(function (img) { draw(d, img); });
+    });
   }
   function frameIn(p) {
     p.el.classList.add('sp-ext');
@@ -804,7 +854,13 @@
   function warm(ev) {
     var a = ev.target.closest && ev.target.closest('a[href]');
     var out = extLink(a);
-    if (out) { if (a.hasAttribute('data-sp-embed')) preconnect(out); return; }
+    if (out) {
+      // 要嵌的先連上對方；出預覽卡的先把資料要回來，點下去就不用等
+      if (a.hasAttribute('data-sp-embed')) preconnect(out);
+      else if (ev.type !== 'mouseover') preview(out);
+      else { clearTimeout(warmTimer); warmTimer = setTimeout(function () { preview(out); }, 80); }
+      return;
+    }
     var url = postLink(a);
     if (!url || url.pathname === rootPath) return;
     clearTimeout(warmTimer);

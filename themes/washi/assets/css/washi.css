@@ -754,6 +754,17 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
 .sp-card-arrow { font-family: var(--la); font-size: 16px; letter-spacing: 0; color: var(--sub); transition: transform 160ms ease; }
 .sp-card-go:hover .sp-card-arrow { transform: translate(2px, -2px); }
 .lang-en .sp-card-go { font: 400 13px/1.6 var(--la); letter-spacing: .22em; text-transform: uppercase; }
+/* 資料還沒回來：幾條淡淡的線佔住標題、小字、兩行簡介的位置，高度跟真的一樣，換上去的時候不會跳 */
+.sp-card { transition: opacity 240ms ease; }
+.sp-card-ghost { padding: 36px 0 0; }
+.sp-card-ghost i { display: block; height: 1px; background: var(--line); }
+.sp-ghost-t { width: 62%; margin: 18px 0 30px; height: 2px; }
+.sp-ghost-s { width: 28%; margin-bottom: 56px; }
+.sp-ghost-d { margin-bottom: 33px; }
+.sp-ghost-d:last-child { width: 46%; }
+@keyframes sp-ghost { 50% { opacity: .35; } }
+.sp-card-ghost { animation: sp-ghost 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .sp-card-ghost { animation: none; } }
 
 /* 視窗大小改變、或從網址還原時：直接到位，不做過場 */
 .sp-noanim .frame, .sp-noanim .sp-pane, .sp-noanim .sp-veil, .sp-noanim .sp-body, .sp-noanim .sp-spine { transition: none !important; }
