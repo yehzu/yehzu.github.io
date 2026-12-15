@@ -644,6 +644,8 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
   will-change: transform;
 }
 .sp-pane.is-leaving { pointer-events: none; }
+/* 內文上點一下可以回到那一層（stacked-panes.js）；觸控時不要整塊閃一下 */
+.sp-pane, .sp-on .post { -webkit-tap-highlight-color: transparent; }
 .sp-body {
   position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   padding: 0 var(--sp-pad, 32px) 72px; outline: 0;

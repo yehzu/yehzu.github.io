@@ -190,6 +190,11 @@
     rootSpine.classList.add('sp-root-spine');
     stack.appendChild(veil);
     stack.appendChild(rootSpine);
+    // iOS／iPadOS 的 Safari 只對「本身有點擊處理」的元素送出點擊；掛個空的，內文上的點擊才會傳到 document
+    var noop = function () {};
+    stack.addEventListener('click', noop);
+    var post = document.querySelector('.post');
+    if (post) post.addEventListener('click', noop);
     document.body.appendChild(stack);
   }
 
@@ -439,6 +444,7 @@
     var closed = panes.splice(keep);
     var V = html.clientWidth;
     var moving = animate && !REDUCED.matches;
+    if (closed.length && moving) settling = Date.now() + DUR;
     closed.forEach(function (p) {
       p.dead = true;
       p.el.classList.add('is-leaving');
@@ -511,9 +517,10 @@
   var QUIET = 'a[href], button, input, textarea, select, label, summary, audio, video, iframe, ' +
     '[contenteditable=""], [contenteditable="true"], .mc-side, .mc-other';
   var SLOP = 4;          // 按下到放開，滑鼠移動超過這麼多 px 就當成拖曳
-  var CLICK_WAIT = 240;  // 等這麼久才收層：這段時間內再按一次（連點兩下選字）就不收
+  var CLICK_WAIT = 350;  // 等這麼久才收層：這段時間內再按一次（連點兩下選字）就不收
   var press = null;      // 最近一次按下：位置、當時有沒有選著字
   var backTimer = 0;
+  var settling = 0;      // 剛收過層、過場還沒跑完的截止時間：這段時間內文上的點擊不算
 
   function hasSelection() {
     var sel = window.getSelection && window.getSelection();
@@ -522,6 +529,8 @@
   function areaTarget(ev) {
     var node = ev.target;
     if (!node || !node.closest || !panes.length) return null;
+    // 收層的過場中，離開的那一層不收滑鼠，點擊會落到它下面的層：不算
+    if (Date.now() < settling) return null;
     if (node.closest(QUIET)) return null;
     var sec = node.closest('.sp-pane');
     if (sec) {
@@ -542,10 +551,10 @@
   }
   function backLater(target) {
     clearTimeout(backTimer);
+    var then = paths();
     backTimer = setTimeout(function () {
-      // 等的這段時間層可能已經變了：target 還是現在這組層的前段才收
-      var cur = paths();
-      if (target.length < cur.length && same(cur.slice(0, target.length), target)) go(target);
+      // 等的這段時間層變了（鍵盤開了新的一層、按了上一頁…）就不收
+      if (same(paths(), then)) go(target);
     }, CLICK_WAIT);
   }
   document.addEventListener('mousedown', function (ev) {
@@ -558,9 +567,13 @@
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     var a = ev.target.closest && ev.target.closest('a[href]');
     if (!a) {
-      if (!panes.length || !isPlainClick(ev)) return;
+      if (!panes.length) return;
       var back = titleTarget(ev.target);
-      if (back) { go(back); return; }
+      if (back) {
+        if (!hasSelection() && ev.detail <= 1) go(back);
+        return;
+      }
+      if (!isPlainClick(ev)) return;
       back = areaTarget(ev);
       if (back) backLater(back);
       return;
