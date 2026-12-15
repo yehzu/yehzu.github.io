@@ -48,10 +48,6 @@ other = "內容最多兩千個字"
 other = "留言太頻繁了，過十分鐘再試"
 [mcOffline]
 other = "現在連不上，請稍後再試"
-[spClose]
-other = "收起"
-[spSolo]
-other = "獨立頁　↗"
 [spBack]
 other = "回到"
 [spLoading]

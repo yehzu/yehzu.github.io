@@ -664,7 +664,7 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
 }
 .sp-spine span { writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; }
 .sp-spine:hover { color: var(--ink); }
-.sp-spine:focus-visible, .sp-close:focus-visible, .sp-solo:focus-visible { outline: 1px solid var(--faint); outline-offset: -6px; }
+.sp-spine:focus-visible, .sp-close:focus-visible { outline: 1px solid var(--faint); outline-offset: -6px; }
 .sp-pane.is-folded > .sp-spine, .sp-covered .sp-root-spine {
   opacity: 1; visibility: visible; pointer-events: auto;
   transition: opacity 240ms ease 140ms, visibility 0s, color 160ms ease;
@@ -677,7 +677,7 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
   transition: opacity 240ms ease 140ms, visibility 0s, color 160ms ease, transform var(--sp-dur) var(--sp-ease);
 }
 
-/* 每一層最上面一列：左「收起」、右「獨立頁」。跟站上頂列同一種安靜的小字 */
+/* 每一層最上面一列：「←　前一篇的標題」，按了回到前一篇。跟站上頂列同一種安靜的小字 */
 .sp-bar {
   position: sticky; top: -26px; z-index: 2;
   display: flex; justify-content: space-between; align-items: baseline; gap: 24px;
@@ -692,9 +692,13 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sp-arrow { margin-right: 1em; }
-.sp-close-m { display: none; }
-.sp-solo { flex: none; white-space: nowrap; }
-.sp-close:hover, .sp-solo:hover { color: var(--ink); }
+.sp-close:hover { color: var(--ink); }
+/* 後面還開著別的層時，這一層的標題可以按，按了回到這一層；原文的標題也一樣 */
+.sp-pane.is-behind .sp-title, .sp-pane.is-behind .en-title,
+.sp-on:not(.sp-covered) .post-head .v-title { cursor: pointer; }
+.sp-pane.is-behind .sp-title, .sp-pane.is-behind .en-title { transition: color 160ms ease; }
+.sp-pane.is-behind .sp-title:hover, .sp-pane.is-behind .en-title:hover { color: var(--sub); }
+.sp-pane.is-behind .sp-title:focus-visible, .sp-pane.is-behind .en-title:focus-visible { outline: 1px solid var(--faint); outline-offset: 6px; }
 .lang-en .sp-bar { font: 400 13px/1.6 var(--la); letter-spacing: .22em; text-transform: uppercase; }
 
 .sp-content { max-width: 520px; transition: opacity 240ms ease; }
@@ -718,8 +722,6 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
   .sp-body { padding: 0 24px 56px; }
   .sp-bar { top: -8px; margin: 0 -24px; padding: 24px 24px 12px; letter-spacing: .22em; }
   .sp-spine { display: none; }
-  .sp-close-d { display: none; }
-  .sp-close-m { display: inline; }
   .sp-head { padding: 28px 0 28px; }
   html.sp-covered { overflow: hidden; }
 }

@@ -207,15 +207,12 @@
     var bar = el('div', 'sp-bar');
     p.close = el('button', 'sp-close');
     p.close.type = 'button';
+    // 頂列只有一顆：「←　前一篇的標題」，按了收掉這一層、回到前一篇
     p.close.appendChild(el('span', 'sp-arrow', '←'));
-    p.close.appendChild(el('span', 'sp-close-d', t.tClose));
-    p.closeTo = el('span', 'sp-close-m');
+    p.closeTo = el('span', 'sp-close-to');
     p.close.appendChild(p.closeTo);
     p.close.addEventListener('click', function () { go(paths().slice(0, panes.indexOf(p))); });
-    var solo = el('a', 'sp-solo', t.tSolo);
-    solo.href = path;
     bar.appendChild(p.close);
-    bar.appendChild(solo);
 
     p.content = el('div', 'sp-content');
     p.body.appendChild(bar);
@@ -408,7 +405,17 @@
       p.el.classList.toggle('is-folded', isFolded);
       setInert(p.body, isFolded || under);
       p.spine.tabIndex = isFolded ? 0 : -1;
-      p.closeTo.textContent = idx ? panes[idx - 1].title : rootTitle;
+      var prev = idx ? panes[idx - 1].title : rootTitle;
+      p.closeTo.textContent = prev;
+      p.close.setAttribute('aria-label', t.tBack + ' ' + prev);
+      // 後面還有層、自己又完整攤開著：標題可以按，按了回到這一層
+      var behind = !mobile && !isFolded && idx < n - 1;
+      p.el.classList.toggle('is-behind', behind);
+      var ttl = p.content.querySelector('.sp-title, .en-title');
+      if (ttl) {
+        if (behind) { ttl.tabIndex = 0; ttl.setAttribute('role', 'button'); ttl.title = t.tBack + ' ' + p.title; }
+        else { ttl.removeAttribute('tabindex'); ttl.removeAttribute('role'); ttl.removeAttribute('title'); }
+      }
     });
   }
 
@@ -485,11 +492,30 @@
     return null;
   }
 
+  // 按前面那一篇的標題，回到那一層（後面開的層收掉）。只認標題，不認整層：
+  // 在前一層選字、點連結、滑到段落看留言，都不會被當成「回去」。
+  function titleTarget(node) {
+    if (!node || !node.closest || !panes.length) return null;
+    var ttl = node.closest('.sp-pane.is-behind .sp-title, .sp-pane.is-behind .en-title');
+    if (ttl) {
+      var p = paneOf(ttl);
+      return p ? paths().slice(0, panes.indexOf(p) + 1) : null;
+    }
+    // 原文的標題（夠寬、沒被蓋住的時候才點得到）
+    if (rootTitleEl && rootTitleEl.contains(node) && !node.closest('.sp-pane') && !html.classList.contains('sp-covered')) return [];
+    return null;
+  }
+
   document.addEventListener('click', function (ev) {
     if (ev.defaultPrevented || ev.button !== 0) return;
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     var a = ev.target.closest && ev.target.closest('a[href]');
-    if (!a) return;
+    if (!a) {
+      var back = titleTarget(ev.target);
+      var sel = window.getSelection && window.getSelection();
+      if (back && !(sel && String(sel) !== '')) go(back);
+      return;
+    }
     var from = paneOf(a);
 
     // 滑開的文章裡的頁內錨點（註腳之類）：在那一層裡面捲，不動原文
@@ -541,6 +567,11 @@
   document.addEventListener('touchstart', warm, { passive: true });
 
   document.addEventListener('keydown', function (ev) {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('role') === 'button') {
+      var back = titleTarget(ev.target);
+      if (back) { ev.preventDefault(); go(back); }
+      return;
+    }
     if (ev.key !== 'Escape' || !panes.length || ev.defaultPrevented) return;
     if (ev.target.closest && ev.target.closest('.mc-write')) return; // 留言輸入區自己會處理 Esc
     go(paths().slice(0, -1));
