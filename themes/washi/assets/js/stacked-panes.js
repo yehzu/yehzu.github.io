@@ -371,14 +371,17 @@
     var draw = function (d, img) {
       if (p.dead) return;
       c.textContent = '';
-      var title = (d && d.title) || host || a.textContent.trim();
+      // 對方沒給什麼（擋了自動抓取、或只有一個通用的網站標題）：標題用文章裡那個連結自己的字，下面只放網域
+      var words = a.textContent.replace(/\s+/g, ' ').trim();
+      var thin = !d || (!d.desc && !img);
+      var title = (!thin && d.title) || words || host;
       name(p, title);
       if (p.el.isConnected) lay();
       var head = el('header', 'sp-head');
       head.appendChild(el('h2', 'sp-title', title));
       var from = el('p', 'sp-date sp-card-from');
-      if (d && d.site) from.appendChild(el('span', '', d.site));
-      if (d && d.title && host) from.appendChild(el('span', 'sp-card-host', host));
+      if (!thin && d.site) from.appendChild(el('span', '', d.site));
+      if (host && title !== host) from.appendChild(el('span', 'sp-card-host', host));
       if (!from.firstChild) from.appendChild(el('span', '', t.tExternal));
       head.appendChild(from);
       c.appendChild(head);
@@ -389,7 +392,7 @@
         fig.appendChild(img);
         c.appendChild(fig);
       }
-      if (d && d.desc) {
+      if (!thin && d.desc) {
         var body = el('div', 'prose');
         body.appendChild(el('p', '', d.desc));
         c.appendChild(body);

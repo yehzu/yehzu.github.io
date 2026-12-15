@@ -26,7 +26,8 @@ import { createRequire } from 'node:module';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data', 'embeds.json');
 const SITE = 'yehzu.net';
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+// 照實報自己是誰，不裝成瀏覽器。對方因此擋下來的，就當作查不出來（不嵌）。
+const UA = 'Mozilla/5.0 (compatible; yehzu-link-check/1.0; +https://yehzu.net)';
 const TIMEOUT = 20000;
 const fresh = process.argv.includes('--fresh');
 const useBrowser = process.argv.includes('--browser');
@@ -109,7 +110,7 @@ async function openBrowser() {
   return (mod.chromium || mod.default.chromium).launch();
 }
 async function render(browser, url) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, userAgent: UA, locale: 'zh-TW' });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'zh-TW' });
   const page = await ctx.newPage();
   try {
     const host = 'https://' + SITE + '/__embed-check';
@@ -151,9 +152,10 @@ for (let i = 0; i < list.length; i++) {
   const was = old[url];
   let now;
   if (head.sure && !head.embed) now = { embed: false, why: head.why };                 // 對方明講不准，或已失效
-  else if (browser) now = await render(browser, url);                                    // 標頭過關或這次查不出來：瀏覽器說了算
-  else if (was) now = { embed: was.embed, why: was.why };    // 沒開瀏覽器：沿用原本的
-  else now = { embed: false, why: head.sure ? 'needs --browser check' : head.why };      // 新連結沒經瀏覽器看過，不嵌
+  else if (!head.sure) now = { embed: false, why: head.why };                           // 標頭這關就查不出來（連線不穩、被擋）：不嵌，這種站今天嵌得進來、明天可能就是空白
+  else if (browser) now = await render(browser, url);                                    // 標頭過關：再讓瀏覽器實際看一次
+  else if (was) now = { embed: was.embed, why: was.why };                                // 沒開瀏覽器：沿用原本的    // 沒開瀏覽器：沿用原本的
+  else now = { embed: false, why: 'needs --browser check' };                             // 新連結沒經瀏覽器看過，不嵌
   result[url] = now;
   console.log((now.embed ? 'embed   ' : 'card    ') + url + '  (' + now.why + ')');
 }

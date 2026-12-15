@@ -10,7 +10,7 @@
     },
     "https://lynnihlin.com/portfolio-posts/learner/": {
       "embed": false,
-      "why": "browser: blocked (net::ERR_HTTP2_PROTOCOL_ERROR)"
+      "why": "unreachable"
     },
     "https://readingoutpost.com/heptabase-alan/": {
       "embed": false,
