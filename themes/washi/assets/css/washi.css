@@ -9,6 +9,7 @@
   --zh: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --la: "Cormorant Garamond", "Garamond", "Times New Roman", serif;
   --frame: 960px;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 .5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --pad: 64px;
 }
 
@@ -31,7 +32,7 @@ body::before {
   pointer-events: none;
   opacity: .08;
   mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 .5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--grain);
 }
 
 body {
@@ -611,4 +612,122 @@ a:hover { color: var(--ink); }
 @keyframes washi-blur-in { from { opacity: 0; filter: blur(10px); } }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
+}
+
+/* ── 並排閱讀（介面全由 stacked-panes.js 建出來；沒有 JS 就沒有這些元素） ──
+   內文裡連到本站文章的連結，點了從右邊滑開一層，跟原文並排；再點再往右開。
+   每一層固定在視窗右側，只用 transform 位移，不動原文的版面。放不下時前面的層收成直排標題的書脊。 */
+:root {
+  --sp-dur: 480ms;   /* 跟 stacked-panes.js 的 DUR 是同一個數字 */
+  --sp-ease: cubic-bezier(.32, .72, 0, 1);
+  --sp-spine: 46px;
+}
+html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
+
+.sp-stack { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.sp-veil, .sp-pane::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+}
+/* 原文收成書脊時，用一張紙把它蓋住 */
+.sp-veil { background: var(--paper); opacity: 0; transition: opacity var(--sp-dur) ease; }
+.sp-covered .sp-veil { opacity: 1; pointer-events: auto; }
+/* 紙紋疊在整層最上面（不收滑鼠），頂列的底色才不會比旁邊亮一截 */
+.sp-pane::after { z-index: 3; opacity: .08; mix-blend-mode: multiply; background-image: var(--grain); }
+
+.sp-pane {
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--sp-w, 584px);
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  box-shadow: -30px 0 46px -38px rgba(0, 0, 0, .3);
+  pointer-events: auto; outline: 0;
+  transition: transform var(--sp-dur) var(--sp-ease);
+  will-change: transform;
+}
+.sp-pane.is-leaving { pointer-events: none; }
+.sp-body {
+  position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 32px 72px;
+  transition: opacity 240ms ease 140ms, visibility 0s;
+  scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, .1) transparent;
+}
+.sp-pane.is-folded > .sp-body { opacity: 0; visibility: hidden; transition: opacity 160ms ease, visibility 0s 160ms; }
+
+/* 書脊：直排標題，點了回到那一層 */
+.sp-spine {
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--sp-spine);
+  display: flex; justify-content: center; align-items: flex-start;
+  margin: 0; padding: 48px 0 24px; border: 0; border-radius: 0; background: none; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  font: 400 13px/1 var(--zh); letter-spacing: .32em; color: var(--sub);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 160ms ease, visibility 0s 160ms, color 160ms ease;
+}
+.sp-spine span { writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; }
+.sp-spine:hover { color: var(--ink); }
+.sp-spine:focus-visible, .sp-close:focus-visible, .sp-solo:focus-visible { outline: 1px solid var(--faint); outline-offset: -6px; }
+.sp-pane.is-folded > .sp-spine, .sp-covered .sp-root-spine {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity 240ms ease 140ms, visibility 0s, color 160ms ease;
+}
+.sp-root-spine {
+  border-left: 1px solid var(--line);
+  transition: opacity 160ms ease, visibility 0s 160ms, color 160ms ease, transform var(--sp-dur) var(--sp-ease);
+}
+.sp-covered .sp-root-spine {
+  transition: opacity 240ms ease 140ms, visibility 0s, color 160ms ease, transform var(--sp-dur) var(--sp-ease);
+}
+
+/* 每一層最上面一列：左「收起」、右「獨立頁」。跟站上頂列同一種安靜的小字 */
+.sp-bar {
+  position: sticky; top: -26px; z-index: 2;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 24px;
+  margin: 0 -32px; padding: 44px 32px 12px;
+  background: var(--paper);
+  font: 400 12px/1.6 var(--zh); letter-spacing: .3em; color: var(--sub);
+}
+.sp-close {
+  min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  font: inherit; letter-spacing: inherit; color: inherit;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sp-arrow { margin-right: 1em; }
+.sp-close-m { display: none; }
+.sp-solo { flex: none; white-space: nowrap; }
+.sp-close:hover, .sp-solo:hover { color: var(--ink); }
+.lang-en .sp-bar { font: 400 13px/1.6 var(--la); letter-spacing: .22em; text-transform: uppercase; }
+
+.sp-content { max-width: 520px; transition: opacity 240ms ease; }
+.sp-content.is-loading { opacity: .5; }
+.sp-wait { margin: 36px 0 0; font-size: 12px; letter-spacing: .3em; color: var(--faint); }
+.sp-head { padding: 36px 0 34px; }
+.sp-title { margin: 0; font: 500 23px/1.6 var(--zh); letter-spacing: .12em; text-wrap: balance; }
+.sp-date { display: block; margin-top: 12px; font: 400 12px/1.6 var(--zh); letter-spacing: .3em; color: var(--sub); }
+.sp-pane .en-title { width: auto; max-width: none; margin-bottom: 28px; font-size: 30px; }
+.sp-pane .photo-post { margin-bottom: 32px; }
+.sp-note { margin: 44px 0 0; font-size: 12px; line-height: 1.8; letter-spacing: .2em; color: var(--faint); }
+.sp-note a:hover { color: var(--sub); }
+.lang-en .sp-note { font: italic 400 15px/1.6 var(--la); letter-spacing: .01em; }
+
+/* 視窗大小改變、或從網址還原時：直接到位，不做過場 */
+.sp-noanim .frame, .sp-noanim .sp-pane, .sp-noanim .sp-veil, .sp-noanim .sp-body, .sp-noanim .sp-spine { transition: none !important; }
+
+/* 手機：一層蓋一層，頂列的「←」後面是上一層的標題 */
+@media (max-width: 719px) {
+  .sp-pane { width: 100%; border-left: 0; box-shadow: none; }
+  .sp-body { padding: 0 24px 56px; }
+  .sp-bar { top: -8px; margin: 0 -24px; padding: 24px 24px 12px; letter-spacing: .22em; }
+  .sp-spine { display: none; }
+  .sp-close-d { display: none; }
+  .sp-close-m { display: inline; }
+  .sp-head { padding: 28px 0 28px; }
+  html.sp-covered { overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.sp-ready .frame, .sp-pane, .sp-veil, .sp-body, .sp-spine, .sp-content { transition: none !important; }
+}
+@media print {
+  .sp-stack { display: none; }
+  .frame { transform: none !important; }
 }

@@ -55,3 +55,13 @@ other = "Two thousand characters at most."
 other = "Too many in a short while. Try again in ten minutes."
 [mcOffline]
 other = "Can't reach the server right now. Please try again later."
+[spClose]
+other = "Close"
+[spSolo]
+other = "Open as page ↗"
+[spBack]
+other = "Back to"
+[spLoading]
+other = "Turning the page…"
+[spNote]
+other = "Comments live on this essay's own page →"
