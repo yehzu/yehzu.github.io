@@ -15,7 +15,8 @@
 // （join.heptabase.com → app.heptabase.com），只看標頭會開出一片空白的側頁。所以「可嵌」一定要瀏覽器實際看過。
 // 標頭這一關：https、沒有 X-Frame-Options、CSP 的 frame-ancestors 沒有把我們擋在外面、不是 404／410。
 // 查不出來的（被擋、逾時、對方伺服器出錯）沿用清單裡原本的結果；清單裡沒有的就當不能嵌——寧可開新分頁，不要開出空白側頁。
-import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
@@ -27,6 +28,7 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 const TIMEOUT = 20000;
 const fresh = process.argv.includes('--fresh');
 const useBrowser = process.argv.includes('--browser');
+const IMG_DIR = join(ROOT, 'static', 'embeds');   // 預覽卡的封面縮圖
 const SETTLE = 7000;   // 載入後再等這麼久才看：給它時間跑完自己的轉址
 
 async function walk(dir) {
@@ -138,6 +140,75 @@ async function render(browser, url) {
   }
 }
 
+// 不能嵌的連結，側頁裡放一張我們自己排的預覽卡。這裡只拿對方公開給分享預覽用的那幾個欄位
+// （og:site_name／og:title／og:description／og:image，沒有就退到 <title> 與 meta description），不抓內文。
+// 封面圖縮成寬 800 以內的小圖存到 static/embeds/，不直接連對方的圖（常常擋外站引用）。拿不到的欄位就留空。
+const clip = (s, n) => { s = (s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+async function card(browser, url) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, userAgent: UA, locale: 'zh-TW' });
+  const page = await ctx.newPage();
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
+    await page.waitForTimeout(2500);
+    const m = await page.evaluate(() => {
+      const meta = (...names) => { for (const n of names) { const e = document.querySelector(`meta[property="${n}"], meta[name="${n}"]`); const v = e && e.getAttribute('content'); if (v && v.trim()) return v.trim(); } return ''; };
+      let image = meta('og:image:secure_url', 'og:image', 'twitter:image');
+      try { image = image ? new URL(image, location.href).href : ''; } catch (e) { image = ''; }
+      return { site: meta('og:site_name', 'application-name'), title: meta('og:title', 'twitter:title') || document.title, desc: meta('og:description', 'description', 'twitter:description'), image };
+    });
+    // 很多網站的標題是「頁面標題 | 網站名」，有的連 og:site_name 也填成一樣的整串：拆開，網站名只留後面那段
+    let title = clip(m.title, 200), site = clip(m.site, 200), desc = clip(m.desc, 2000);
+    const cut = title.match(/^(.+?)\s+[|│｜–—-]\s+([^|│｜–—-]+)$/);
+    if (cut && (!site || site === title || site === cut[2])) { title = cut[1]; site = cut[2]; }
+    if (site === title) site = '';
+    // 簡介開頭又重複一次標題的，拿掉
+    if (title && desc.startsWith(title)) desc = desc.slice(title.length).replace(/^[\s：:，,。.|│\-–—]+/, '');
+    const out = {};
+    if (site) out.site = clip(site, 40);
+    if (title) out.title = clip(title, 120);
+    if (desc) out.desc = clip(desc, 180);
+    if (m.image.startsWith('https://')) {
+      // 在瀏覽器裡把圖縮小、轉成 JPEG；圖的位元組用同一個瀏覽器身分去要
+      // 先用一般請求要；被擋的話（有的圖床只認瀏覽器），改成在分頁裡直接打開那張圖
+      let res = await ctx.request.get(m.image, { timeout: TIMEOUT, headers: { referer: url } }).catch(() => null);
+      if (!res || !res.ok()) {
+        const p1 = await ctx.newPage();
+        res = await p1.goto(m.image, { timeout: TIMEOUT }).catch(() => null);
+      }
+      const type = res && res.ok() ? (res.headers()['content-type'] || '') : '';
+      if (/^image\/(jpeg|png|webp|gif|avif)/i.test(type)) {
+        const b64 = (await res.body()).toString('base64');
+        const p2 = await ctx.newPage();
+        const jpg = await p2.evaluate(async ([type, b64]) => {
+          const img = new Image();
+          img.src = 'data:' + type + ';base64,' + b64;
+          await img.decode();
+          if (img.naturalWidth < 200 || img.naturalHeight < 120) return '';
+          const k = Math.min(1, 800 / img.naturalWidth);
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          const g = c.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          return c.toDataURL('image/jpeg', 0.82).split(',')[1] + '|' + c.width + '|' + c.height;
+        }, [type.split(';')[0], b64]).catch(() => '');
+        if (jpg) {
+          const [data, w, h] = jpg.split('|');
+          const name = createHash('sha1').update(url).digest('hex').slice(0, 12) + '.jpg';
+          await mkdir(IMG_DIR, { recursive: true });
+          await writeFile(join(IMG_DIR, name), Buffer.from(data, 'base64'));
+          out.image = '/embeds/' + name; out.w = +w; out.h = +h;
+        }
+      }
+    }
+    return Object.keys(out).length ? out : null;
+  } catch (e) {
+    return null;
+  } finally {
+    await ctx.close();
+  }
+}
+
 const list = [...urls].sort();
 const heads = await Promise.all(list.map(check));
 const browser = useBrowser ? await openBrowser() : null;
@@ -149,10 +220,15 @@ for (let i = 0; i < list.length; i++) {
   let now;
   if (head.sure && !head.embed) now = { embed: false, why: head.why };                 // 對方明講不准，或已失效
   else if (browser) now = await render(browser, url);                                    // 標頭過關或這次查不出來：瀏覽器說了算
-  else if (was) now = was.embed || !head.sure ? was : { embed: false, why: was.why };    // 沒開瀏覽器：沿用原本的
+  else if (was) now = { embed: was.embed, why: was.why };    // 沒開瀏覽器：沿用原本的
   else now = { embed: false, why: head.sure ? 'needs --browser check' : head.why };      // 新連結沒經瀏覽器看過，不嵌
+  if (!now.embed) {
+    // 預覽卡的資料：開了瀏覽器就重抓，抓不到或沒開就沿用原本的
+    const c = (browser && await card(browser, url)) || (was && was.card);
+    if (c) now = { embed: false, why: now.why, card: c };
+  }
   result[url] = now;
-  console.log((now.embed ? 'embed   ' : 'new tab ') + url + '  (' + now.why + ')');
+  console.log((now.embed ? 'embed   ' : 'card    ') + url + '  (' + now.why + (now.embed ? '' : now.card ? '; card: ' + Object.keys(now.card).filter((k) => k.length > 1).join(' ') : '; card: no data') + ')');
 }
 if (browser) await browser.close();
 await writeFile(OUT, JSON.stringify({ urls: result }, null, 2) + '\n');

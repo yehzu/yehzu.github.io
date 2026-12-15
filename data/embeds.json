@@ -6,7 +6,14 @@
     },
     "https://join.heptabase.com?invite-acc-id=20e33405-8505-4972-a475-e0eedc0680b6": {
       "embed": false,
-      "why": "browser: blocked (net::ERR_BLOCKED_BY_RESPONSE)"
+      "why": "browser: blocked (net::ERR_BLOCKED_BY_RESPONSE)",
+      "card": {
+        "title": "Heptabase",
+        "desc": "Create visual playgrounds for your notes.",
+        "image": "/embeds/9f5a6d758695.jpg",
+        "w": 800,
+        "h": 420
+      }
     },
     "https://lynnihlin.com/portfolio-posts/learner/": {
       "embed": false,
@@ -14,11 +21,27 @@
     },
     "https://readingoutpost.com/heptabase-alan/": {
       "embed": false,
-      "why": "x-frame-options"
+      "why": "x-frame-options",
+      "card": {
+        "site": "閱讀前哨站",
+        "title": "專訪 Heptabase 創辦人詹雨安，他如何閱讀、學習和管理知識？",
+        "desc": "Alan 還談了 Heptabase 和其他筆記軟體的差異、推薦好書。透過這場訪談，聽聽 Heptabase 創辦人為何打造一套用來解析複雜主題，以視覺方式理解學習、研究和執行專案的軟體。",
+        "image": "/embeds/c8f38d5de42a.jpg",
+        "w": 800,
+        "h": 419
+      }
     },
     "https://www.eslite.com/product/1001247312485837": {
       "embed": false,
-      "why": "x-frame-options"
+      "why": "x-frame-options",
+      "card": {
+        "site": "誠品線上",
+        "title": "發現我的天才: 打開34個天賦的禮物 (修訂版)",
+        "desc": "一生必備的命運之書探索天才唯一經典，15年紀念發行人生真正的悲哀並非能力不足，而在於未能利用與生俱來的能力。蓋洛普獨創「能力發現剖析測驗」已幫助全球超過1,300萬受測者發現個人天賦它也將會幫助你找到專屬於自己的成功按鈕！1. 本計畫將人類的天賦規劃成三十四種（即書中所稱之「主導特質」），並揭示如何將其轉化為個人與工作的成功。只要依書上指示，登入「能力發現…",
+        "image": "/embeds/11b7ab1f3112.jpg",
+        "w": 691,
+        "h": 900
+      }
     }
   }
 }

@@ -2,8 +2,11 @@
 // 滑開的文章裡再點站內文章連結，就再往右開一層。放不下時，前面的層收成左邊一條直排標題的書脊。
 // 並排的時候，在前面任何一篇的內文上點一下，就回到那一篇、它右邊的層收掉。
 // 手機上是一層蓋一層，頂列有返回。
-// 連到站外的連結，建置時確認過對方准許嵌入的（帶 data-sp-embed），也從右邊滑開：側頁裡裝的是那個網頁本身。
-// 在側頁裡再點連結，就在同一個側頁裡換頁，不會再往右開一層。其餘的站外連結照 HTML 寫的開新分頁。
+// 連到站外的連結也從右邊滑開，讀者不會被帶離這一頁：
+// ・建置時確認過對方准許嵌入的（帶 data-sp-embed）：側頁裡裝的是那個網頁本身。
+//   在側頁裡再點連結，就在同一個側頁裡換頁，不會再往右開一層。
+// ・其餘的（帶 data-sp-card）：側頁裡是一張預覽卡——網站名、標題、簡介、封面圖，下面一顆「前往原網站」開新分頁。
+// 手機上兩種都照 HTML 寫的開新分頁。
 // 每一層都記在網址（?stacked=/posts/…/），上一頁收一層、重新整理會還原。
 // 沒有 JS 時連結就是一般連結；按著 cmd／ctrl／shift 點、或用中鍵點，也照瀏覽器原本的行為。
 (function () {
@@ -113,7 +116,7 @@
     // 已知的限制：這樣收掉之後按瀏覽器的上一頁，會先把側頁開回來，而且側頁留下的那幾筆各要多按一次
     // （側頁已經不在，那幾筆沒有東西可退）。瀏覽器不讓外層知道側頁在紀錄裡走了幾步，沒辦法替它跳過。
     var last = panes[panes.length - 1];
-    var clean = !last || !last.ext || (history.length === last.histLen && history.length < 50);
+    var clean = !last || !last.frame || (history.length === last.histLen && history.length < 50);
     if (clean && target.length < cur.length && st && st.sp && st.prev && same(st.prev, target)) {
       backing = setTimeout(function () { backing = 0; }, 1000);
       history.back();
@@ -123,7 +126,7 @@
     history.pushState({ sp: true, prev: cur }, '', urlFor(target));
     sync(target, true, opts);
     last = panes[panes.length - 1];
-    if (last && last.ext) last.histLen = history.length;
+    if (last && last.frame) last.histLen = history.length;
   }
 
   // 開著層的時候，原文捲到哪裡由我們自己顧：瀏覽器在上一頁／下一頁時會把捲動位置還原成
@@ -257,18 +260,14 @@
     name(p, p.title);
 
     if (p.ext) {
-      sec.classList.add('sp-ext');
-      p.out = el('a', 'sp-out', t.tNewTab + '　↗');
-      p.out.href = path;
-      p.out.target = '_blank';
-      p.out.rel = 'noopener';
-      bar.appendChild(p.out);
-      p.content.className = 'sp-frame is-loading';
-      p.content.appendChild(el('p', 'sp-wait', t.tLoading));
+      p.bar = bar;
       p.ready = true;
       // 讀者剛點的連結已經確認過；從網址還原的要先查它是不是出自前一層的內文
-      if (p.origin) frameIn(p);
-      else checkExt(p, opts && opts.before);
+      if (p.origin) fillExt(p, p.origin);
+      else {
+        p.content.classList.add('is-loading');
+        checkExt(p, opts && opts.before);
+      }
       return p;
     }
 
@@ -286,10 +285,10 @@
   }
 
   // ── 站外側頁 ────────────────────────────────
-  // 內文裡帶 data-sp-embed、連到 href 的那個連結；沒有就回傳 null。
+  // 內文裡連到 href 的那個站外連結（帶 data-sp-embed 或 data-sp-card）；沒有就回傳 null。
   function embedAnchor(scope, href) {
     var hit = null;
-    Array.prototype.some.call(scope.querySelectorAll('.prose a[data-sp-embed]'), function (a) {
+    Array.prototype.some.call(scope.querySelectorAll('.prose a[data-sp-embed], .prose a[data-sp-card]'), function (a) {
       var u;
       try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return false; }
       if (u.href !== href) return false;
@@ -298,16 +297,17 @@
     });
     return hit;
   }
-  // 從網址還原的站外側頁：網址誰都能改，所以只開「前一層內文裡真的有、而且建置時確認過能嵌」的那幾個，
+  // 從網址還原的站外側頁：網址誰都能改，所以只開「前一層內文裡真的有」的那幾個連結，要嵌還是出卡也照那個連結的標記，
   // 別人沒辦法拿一條分享連結，讓這個站把任意網頁框進來。before 是前一層的 path（null＝原文）。
   function checkExt(p, before) {
     var found = function (a) {
       if (p.dead) return;
       // 手機上不開站外側頁（extLink 也是這樣）：桌機分享出來的連結在手機打開，就只看原文
       if (!a || html.clientWidth < MOBILE) { giveUp(p); return; }
+      p.content.classList.remove('is-loading');
       name(p, a.textContent.trim());
       if (p.el.isConnected) lay();
-      frameIn(p);
+      fillExt(p, a);
     };
     if (!before) { setTimeout(function () { found(embedAnchor(rootBody, p.path)); }, 0); return; }
     load(before).promise.then(
@@ -315,7 +315,57 @@
       function () { found(null); }
     );
   }
+  function fillExt(p, a) {
+    if (a.hasAttribute('data-sp-embed')) frameIn(p);
+    else cardIn(p, a);
+  }
+  // 預覽卡：欄位都是建置時寫在連結上的，有幾個放幾個；什麼都沒有的話，至少有連結的字、網域和那顆按鈕。
+  function cardIn(p, a) {
+    var d = a.dataset;
+    var host = '';
+    try { host = new URL(p.path).hostname.replace(/^www\./, ''); } catch (e) {}
+    var c = p.content;
+    c.textContent = '';
+    c.classList.add('sp-card');
+    var title = d.spTitle || a.textContent.trim() || host;
+    name(p, title);
+    c.appendChild(el('p', 'sp-card-site', d.spSite || host));
+    c.appendChild(el('h2', 'sp-title', title));
+    if (d.spImg) {
+      var fig = el('div', 'sp-card-img');
+      var img = el('img');
+      img.alt = '';
+      img.decoding = 'async';
+      if (+d.spImgW && +d.spImgH) {
+        img.width = +d.spImgW; img.height = +d.spImgH;
+        // 直的圖（書的封面）不放滿整欄，免得一張圖就佔掉整個畫面
+        if (+d.spImgH > +d.spImgW) fig.classList.add('is-tall');
+      }
+      img.addEventListener('error', function () { if (fig.parentNode) fig.parentNode.removeChild(fig); });
+      img.src = d.spImg;
+      fig.appendChild(img);
+      c.appendChild(fig);
+    }
+    if (d.spDesc) c.appendChild(el('p', 'sp-card-desc', d.spDesc));
+    var go = el('a', 'sp-card-go');
+    go.href = p.path;
+    go.target = '_blank';
+    go.rel = 'noopener';
+    go.appendChild(el('span', '', t.tVisit));
+    go.appendChild(el('span', 'sp-card-arrow', '↗'));
+    c.appendChild(go);
+    if (d.spSite && host) c.appendChild(el('p', 'sp-card-host', host));
+  }
   function frameIn(p) {
+    p.el.classList.add('sp-ext');
+    p.out = el('a', 'sp-out', t.tNewTab + '　↗');
+    p.out.href = p.path;
+    p.out.target = '_blank';
+    p.out.rel = 'noopener';
+    p.bar.appendChild(p.out);
+    p.content.textContent = '';
+    p.content.className = 'sp-frame is-loading';
+    p.content.appendChild(el('p', 'sp-wait', t.tLoading));
     var f = p.frame = el('iframe');
     f.setAttribute('sandbox', SANDBOX);
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
@@ -586,10 +636,10 @@
     if (url.origin !== location.origin || !POST_RE.test(url.pathname)) return null;
     return url;
   }
-  // 內文裡連到站外、准許嵌入的連結：回傳它的完整網址；其餘回傳 ''。
+  // 內文裡連到站外的連結（要嵌的、要出預覽卡的都算）：回傳它的完整網址；其餘回傳 ''。
   // 手機上不開側頁，照 HTML 寫的開新分頁。
   function extLink(a) {
-    if (!a || !a.hasAttribute('data-sp-embed') || !a.closest('.prose')) return '';
+    if (!a || !(a.hasAttribute('data-sp-embed') || a.hasAttribute('data-sp-card')) || !a.closest('.prose')) return '';
     if (html.clientWidth < MOBILE) return '';
     var url;
     try { url = new URL(a.href, location.href); } catch (e) { return ''; }
@@ -742,7 +792,7 @@
   function warm(ev) {
     var a = ev.target.closest && ev.target.closest('a[href]');
     var out = extLink(a);
-    if (out) { preconnect(out); return; }
+    if (out) { if (a.hasAttribute('data-sp-embed')) preconnect(out); return; }
     var url = postLink(a);
     if (!url || url.pathname === rootPath) return;
     clearTimeout(warmTimer);
