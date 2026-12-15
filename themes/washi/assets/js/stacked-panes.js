@@ -319,7 +319,8 @@
     if (a.hasAttribute('data-sp-embed')) frameIn(p);
     else cardIn(p, a);
   }
-  // 預覽卡：欄位都是建置時寫在連結上的，有幾個放幾個；什麼都沒有的話，至少有連結的字、網域和那顆按鈕。
+  // 預覽卡：排法跟滑開的文章同一套——標題、標題下一行小字（文章是日期，這裡是網站名與網域）、一段內文字級的簡介，
+  // 最後一顆「前往原網站」。欄位都是建置時寫在連結上的，有幾個放幾個；什麼都沒有的話，標題就是網域。
   function cardIn(p, a) {
     var d = a.dataset;
     var host = '';
@@ -327,10 +328,18 @@
     var c = p.content;
     c.textContent = '';
     c.classList.add('sp-card');
-    var title = d.spTitle || a.textContent.trim() || host;
+    var title = d.spTitle || host || a.textContent.trim();
     name(p, title);
-    c.appendChild(el('p', 'sp-card-site', d.spSite || host));
-    c.appendChild(el('h2', 'sp-title', title));
+
+    var head = el('header', 'sp-head');
+    head.appendChild(el('h2', 'sp-title', title));
+    var from = el('p', 'sp-date sp-card-from');
+    if (d.spSite) from.appendChild(el('span', '', d.spSite));
+    if (d.spTitle && host) from.appendChild(el('span', 'sp-card-host', host));
+    if (!from.firstChild) from.appendChild(el('span', '', t.tExternal));
+    head.appendChild(from);
+    c.appendChild(head);
+
     if (d.spImg) {
       var fig = el('div', 'sp-card-img');
       var img = el('img');
@@ -346,7 +355,11 @@
       fig.appendChild(img);
       c.appendChild(fig);
     }
-    if (d.spDesc) c.appendChild(el('p', 'sp-card-desc', d.spDesc));
+    if (d.spDesc) {
+      var body = el('div', 'prose');
+      body.appendChild(el('p', '', d.spDesc));
+      c.appendChild(body);
+    }
     var go = el('a', 'sp-card-go');
     go.href = p.path;
     go.target = '_blank';
@@ -354,7 +367,6 @@
     go.appendChild(el('span', '', t.tVisit));
     go.appendChild(el('span', 'sp-card-arrow', '↗'));
     c.appendChild(go);
-    if (d.spSite && host) c.appendChild(el('p', 'sp-card-host', host));
   }
   function frameIn(p) {
     p.el.classList.add('sp-ext');

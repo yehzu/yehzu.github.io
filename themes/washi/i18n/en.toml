@@ -65,3 +65,5 @@ other = "Comments live on this essay's own page →"
 other = "Open in new tab"
 [spVisit]
 other = "Visit the site"
+[spExternal]
+other = "External link"

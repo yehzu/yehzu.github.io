@@ -9,7 +9,8 @@
 //                                            寫了新文章、加了站外連結之後在自己電腦跑這個，再把 data/embeds.json commit 進去。
 //                                            需要 playwright：npm i --no-save playwright && npx playwright install chromium
 //                                            （裝在別處的話用 PLAYWRIGHT_DIR=那個資料夾 指過去）
-//   加 --fresh  不看原本的清單，全部從頭判斷
+//   加 --fresh   不看原本的清單，全部從頭判斷
+//   加 --images  預覽卡連封面圖一起抓（縮成小圖存到 static/embeds/）。預設不抓：卡片只有字，不在這個站放別人的圖
 //
 // 為什麼標頭過關還不夠：有的網頁自己不擋，但一載入就用腳本轉去另一個不准嵌入的網址
 // （join.heptabase.com → app.heptabase.com），只看標頭會開出一片空白的側頁。所以「可嵌」一定要瀏覽器實際看過。
@@ -28,6 +29,7 @@ const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (
 const TIMEOUT = 20000;
 const fresh = process.argv.includes('--fresh');
 const useBrowser = process.argv.includes('--browser');
+const withImages = process.argv.includes('--images');
 const IMG_DIR = join(ROOT, 'static', 'embeds');   // 預覽卡的封面縮圖
 const SETTLE = 7000;   // 載入後再等這麼久才看：給它時間跑完自己的轉址
 
@@ -142,7 +144,19 @@ async function render(browser, url) {
 
 // 不能嵌的連結，側頁裡放一張我們自己排的預覽卡。這裡只拿對方公開給分享預覽用的那幾個欄位
 // （og:site_name／og:title／og:description／og:image，沒有就退到 <title> 與 meta description），不抓內文。
-// 封面圖縮成寬 800 以內的小圖存到 static/embeds/，不直接連對方的圖（常常擋外站引用）。拿不到的欄位就留空。
+// 拿不到的欄位就留空。加了 --images 才抓封面圖：縮成寬 800 以內的小圖存到 static/embeds/，不直接連對方的圖（常常擋外站引用）。
+// 簡介只留開頭一兩句（卡片上兩三行）：在句號處收；沒有句號就在逗號處收、補上刪節號；長長一串完全沒標點的就不放。
+function brief(desc) {
+  const MAX = 72;
+  if (desc.length <= MAX) return desc;
+  const head = desc.slice(0, MAX);
+  let at = -1;
+  for (const m of head.matchAll(/[。！？!?；]|\.(?=\s)/g)) if (m.index >= 16) at = m.index;
+  if (at !== -1) return head.slice(0, at + 1);
+  for (const m of head.matchAll(/[，、,：:]/g)) if (m.index >= 20) at = m.index;
+  if (at !== -1) return head.slice(0, at) + '…';
+  return /\s/.test(head.slice(30)) ? head.slice(0, head.lastIndexOf(' ')) + '…' : '';
+}
 const clip = (s, n) => { s = (s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 async function card(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, userAgent: UA, locale: 'zh-TW' });
@@ -166,8 +180,8 @@ async function card(browser, url) {
     const out = {};
     if (site) out.site = clip(site, 40);
     if (title) out.title = clip(title, 120);
-    if (desc) out.desc = clip(desc, 180);
-    if (m.image.startsWith('https://')) {
+    if (brief(desc)) out.desc = brief(desc);
+    if (withImages && m.image.startsWith('https://')) {
       // 在瀏覽器裡把圖縮小、轉成 JPEG；圖的位元組用同一個瀏覽器身分去要
       // 先用一般請求要；被擋的話（有的圖床只認瀏覽器），改成在分頁裡直接打開那張圖
       let res = await ctx.request.get(m.image, { timeout: TIMEOUT, headers: { referer: url } }).catch(() => null);
@@ -224,7 +238,8 @@ for (let i = 0; i < list.length; i++) {
   else now = { embed: false, why: head.sure ? 'needs --browser check' : head.why };      // 新連結沒經瀏覽器看過，不嵌
   if (!now.embed) {
     // 預覽卡的資料：開了瀏覽器就重抓，抓不到或沒開就沿用原本的
-    const c = (browser && await card(browser, url)) || (was && was.card);
+    let c = (browser && await card(browser, url)) || (was && was.card);
+    if (c && !withImages && c.image) { c = { ...c }; delete c.image; delete c.w; delete c.h; }
     if (c) now = { embed: false, why: now.why, card: c };
   }
   result[url] = now;

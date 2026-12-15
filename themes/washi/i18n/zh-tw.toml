@@ -58,3 +58,5 @@ other = "到這一篇的獨立頁讀留言、寫留言　→"
 other = "在新分頁開啟"
 [spVisit]
 other = "前往原網站"
+[spExternal]
+other = "站外連結"

@@ -733,24 +733,27 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
 .sp-frame.is-loading iframe { opacity: 0; }
 .sp-frame .sp-wait { position: absolute; top: 0; left: var(--sp-pad, 32px); right: var(--sp-pad, 32px); }
 
-/* 站外連結的預覽卡：不能嵌的網頁，側頁裡放這一張。跟滑開的文章同一套字與留白，只多一張圖和一顆去原網站的按鈕 */
-.sp-card { padding-top: 36px; }
-.sp-card-site { margin: 0 0 14px; font: 400 12px/1.6 var(--zh); letter-spacing: .3em; color: var(--sub); }
-.sp-card .sp-title { margin-bottom: 30px; }
-.sp-card-img { margin: 0 0 28px; border: 1px solid var(--line); background: rgba(0, 0, 0, .03); }
+/* 站外連結的預覽卡：不能嵌的網頁，側頁裡放這一張。標題、標題下的小字、內文都直接用滑開文章的那幾條規則
+   （.sp-head／.sp-title／.sp-date／.prose p），字級、行距、左緣才會跟旁邊的文章一模一樣；這裡只補卡片自己的東西 */
+.sp-card-from { display: flex; flex-wrap: wrap; gap: 0 1.4em; margin-bottom: 0; }
+.sp-card-host { font-family: var(--la); font-size: 14px; letter-spacing: .1em; color: var(--faint); }
+.sp-card-img { margin: 0 0 30px; border: 1px solid var(--line); background: rgba(0, 0, 0, .03); }
 .sp-card-img img { display: block; width: 100%; height: auto; filter: saturate(.92); }
-.sp-card-img.is-tall { width: 44%; min-width: 180px; box-shadow: 8px 10px 22px -14px rgba(0, 0, 0, .35); }
-.sp-card-desc { margin: 0; font-size: 15px; line-height: 2.05; letter-spacing: .06em; color: var(--ink); text-align: justify; }
+.sp-card-img.is-tall { width: 44%; min-width: 180px; }
+.sp-card .prose p { margin-bottom: 0; }
+/* 「前往原網站」：一條細線隔開，字跟頂列的「←」同一種小字，不做成一顆實心按鈕 */
 .sp-card-go {
-  display: inline-flex; align-items: baseline; gap: 1em; margin-top: 40px; padding: 11px 22px 11px 24px;
-  border: 1px solid var(--faint); font: 400 13px/1.6 var(--zh); letter-spacing: .3em; color: var(--ink);
-  text-decoration: none; transition: border-color 160ms ease, background-color 160ms ease;
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-top: 34px; padding: 18px 0 0; border-top: 1px solid var(--line);
+  font: 400 13px/1.6 var(--zh); letter-spacing: .3em; color: var(--ink); text-decoration: none;
+  transition: color 160ms ease;
 }
-.sp-card-go:hover { border-color: var(--ink); background: rgba(0, 0, 0, .03); }
-.sp-card-go:focus-visible { outline: 1px solid var(--faint); outline-offset: 4px; }
-.sp-card-arrow { font-family: var(--la); letter-spacing: 0; color: var(--sub); }
-.sp-card-host { margin: 16px 0 0; font: 400 12px/1.6 var(--la); letter-spacing: .08em; color: var(--faint); }
-.lang-en .sp-card-site, .lang-en .sp-card-go { font-family: var(--la); letter-spacing: .2em; text-transform: uppercase; }
+.sp-head + .sp-card-go { margin-top: 0; }
+.sp-card-go:hover { color: var(--sub); }
+.sp-card-go:focus-visible { outline: 1px solid var(--faint); outline-offset: 6px; }
+.sp-card-arrow { font-family: var(--la); font-size: 16px; letter-spacing: 0; color: var(--sub); transition: transform 160ms ease; }
+.sp-card-go:hover .sp-card-arrow { transform: translate(2px, -2px); }
+.lang-en .sp-card-go { font: 400 13px/1.6 var(--la); letter-spacing: .22em; text-transform: uppercase; }
 
 /* 視窗大小改變、或從網址還原時：直接到位，不做過場 */
 .sp-noanim .frame, .sp-noanim .sp-pane, .sp-noanim .sp-veil, .sp-noanim .sp-body, .sp-noanim .sp-spine { transition: none !important; }

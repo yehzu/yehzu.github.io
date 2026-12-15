@@ -6,7 +6,8 @@
   data-t-loading="{{ T "spLoading" }}"
   data-t-note="{{ T "spNote" }}"
   data-t-new-tab="{{ T "spNewTab" }}"
-  data-t-visit="{{ T "spVisit" }}"></div>
+  data-t-visit="{{ T "spVisit" }}"
+  data-t-external="{{ T "spExternal" }}"></div>
 {{- $js := resources.Get "js/stacked-panes.js" }}
 {{- if hugo.IsProduction }}
 {{- $js = $js | minify | fingerprint }}
