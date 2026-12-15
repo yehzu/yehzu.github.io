@@ -1,0 +1,619 @@
+// 並排閱讀：內文裡連到本站其他文章的連結，點了不跳頁，那一篇從右邊滑開，跟原文並排。
+// 滑開的文章裡再點站內文章連結，就再往右開一層。放不下時，前面的層收成左邊一條直排標題的書脊。
+// 手機上是一層蓋一層，頂列有返回。
+// 每一層都記在網址（?stacked=/posts/…/），上一頁收一層、重新整理會還原。
+// 沒有 JS 時連結就是一般連結；按著 cmd／ctrl／shift 點、或用中鍵點，也照瀏覽器原本的行為。
+(function () {
+  'use strict';
+  var cfg = document.getElementById('sp-config');
+  var frame = document.querySelector('.frame');
+  var rootBody = document.querySelector('.post .post-body');
+  if (!cfg || !frame || !rootBody) return;
+  if (!window.fetch || !window.DOMParser || !window.URLSearchParams || !window.matchMedia) return;
+  if (!window.history || !history.pushState) return;
+
+  var t = cfg.dataset;
+  var PARAM = 'stacked';
+  var POST_RE = /^\/(?:en\/)?posts\/[^\/]+\/$/;
+  var SPINE = 46;        // 書脊寬
+  var W_MAX = 584;       // 一層最寬：內文 520＋左右各 32
+  var W_MIN = 480;       // 窄於這個就不跟原文並排，原文改收成書脊
+  var W_TEXT = 552;      // 內文 520＋左右各 16：層寬不小於這個，內文欄就維持 520、不會重新斷行
+  var SPINE_MIN = 28;    // 書脊再窄，直排標題就看不到了
+  var GAP = 32;          // 原文內文右緣到第一層之間至少留這麼多
+  var MOBILE = 720;      // 跟 washi.css 的手機斷點是同一個數字
+  var MAX_LAYERS = 12;
+  var DUR = 480;         // 跟 washi.css 的 --sp-dur 是同一個數字
+  // 寬螢幕上原文的留言浮在內文左邊的頁邊（244px）；原文左移讓位時不能把它推出畫面。
+  var WIDE = window.matchMedia('(min-width: 1380px)');
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  var html = document.documentElement;
+  var rootPath = location.pathname;
+  var rootTitleEl = document.querySelector('.post-head .v-title') || document.querySelector('.post-body .en-title');
+  var rootTitle = rootTitleEl ? rootTitleEl.textContent.trim() : document.title;
+
+  var panes = [];   // 由左到右；panes[i] 是第 i+1 層
+  var cache = {};   // path → { data, promise }
+  var stack = null;
+  var veil = null;
+  var rootSpine = null;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function norm(path) {
+    try { return new URL(path, location.origin).pathname; } catch (e) { return ''; }
+  }
+  function same(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  function paths() { return panes.map(function (p) { return p.path; }); }
+  function absLeft(node) {
+    var x = 0;
+    while (node) { x += node.offsetLeft; node = node.offsetParent; }
+    return x;
+  }
+
+  // ── 網址 ────────────────────────────────────
+  function pathsFromURL() {
+    var out = [];
+    new URLSearchParams(location.search).getAll(PARAM).forEach(function (raw) {
+      if (raw.charAt(0) !== '/' || raw.charAt(1) === '/') return;
+      var p = norm(raw);
+      if (!POST_RE.test(p) || p === rootPath || out.indexOf(p) !== -1) return;
+      if (out.length < MAX_LAYERS) out.push(p);
+    });
+    return out;
+  }
+  function urlFor(list) {
+    var u = new URL(location.href);
+    u.searchParams.delete(PARAM);
+    var parts = [];
+    var rest = u.searchParams.toString();
+    if (rest) parts.push(rest);
+    list.forEach(function (p) { parts.push(PARAM + '=' + p); });
+    return u.pathname + (parts.length ? '?' + parts.join('&') : '') + u.hash;
+  }
+
+  // 換到 target 這組層。收層時如果上一筆瀏覽紀錄剛好就是那個狀態，就用上一頁回去，紀錄才不會越疊越長。
+  var backing = 0;   // 已經叫瀏覽器回上一筆、還沒回來；這段時間不再動紀錄，免得多退一筆
+  function go(target, opts) {
+    if (backing) return;
+    var cur = paths();
+    if (same(cur, target)) return;
+    var st = history.state;
+    if (target.length < cur.length && st && st.sp && st.prev && same(st.prev, target)) {
+      backing = setTimeout(function () { backing = 0; }, 1000);
+      history.back();
+      return;
+    }
+    holdScroll();
+    history.pushState({ sp: true, prev: cur }, '', urlFor(target));
+    sync(target, true, opts);
+  }
+
+  // 開著層的時候，原文捲到哪裡由我們自己顧：瀏覽器在上一頁／下一頁時會把捲動位置還原成
+  // 「離開那一筆紀錄時」的位置，收一層原文就會跳走。沒有層的時候交還給瀏覽器，
+  // 從別頁按上一頁回來才會回到原本讀到的地方。
+  function holdScroll() {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  }
+  function releaseScroll() {
+    if ('scrollRestoration' in history && !panes.length) history.scrollRestoration = 'auto';
+  }
+  // 原文目前捲到哪裡。捲動事件是下一格才送的，所以瀏覽器剛把位置還原掉的那一刻，這裡還是原本的值。
+  var rootY = window.pageYOffset;
+  window.addEventListener('scroll', function () { rootY = window.pageYOffset; }, { passive: true });
+  // 有的瀏覽器（WebKit）在 popstate 之後才還原捲動位置，上面的設定來不及擋：事後看到被搬走就搬回來。
+  function keepScroll(y, then) {
+    var fix = function () { if (Math.abs(window.pageYOffset - y) > 1) window.scrollTo(0, y); };
+    fix();
+    requestAnimationFrame(fix);
+    setTimeout(function () { fix(); if (then) then(); }, 120);
+  }
+
+  // ── 讀文章 ──────────────────────────────────
+  function load(path) {
+    if (cache[path]) return cache[path];
+    var entry = cache[path] = { data: null, promise: null };
+    entry.promise = fetch(path, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.text();
+      })
+      .then(function (text) {
+        var doc = new DOMParser().parseFromString(text, 'text/html');
+        var art = doc.querySelector('.post .post-body');
+        if (!doc.body || !doc.body.classList.contains('section-posts') || !art || !art.querySelector('.prose')) {
+          throw new Error('not a post');
+        }
+        var inline = art.querySelector('.en-title');
+        var head = doc.querySelector('.post-head .v-title') || inline;
+        var time = doc.querySelector('.post-head time');
+        var katex = doc.querySelector('link[rel="stylesheet"][href*="katex"]');
+        entry.data = {
+          title: head ? head.textContent.trim() : path,
+          inlineTitle: !!inline,
+          date: time ? time.textContent.trim() : '',
+          datetime: time ? time.getAttribute('datetime') : '',
+          lang: doc.documentElement.getAttribute('lang') || '',
+          article: art,
+          katex: katex ? katex.getAttribute('href') : '',
+        };
+        warmFonts(art);
+        return entry.data;
+      });
+    entry.promise.catch(function () { delete cache[path]; });
+    return entry;
+  }
+
+  // 中文字型是照字切成很多小檔、用到才下載的。先把這一篇會用到的字要回來，
+  // 滑開時字型才不會在過場中途才到、害整層重排一次。
+  function warmFonts(art) {
+    if (!document.fonts || !document.fonts.load) return;
+    try {
+      var family = getComputedStyle(document.body).fontFamily;
+      var text = art.textContent || '';
+      ['500', '600', '900'].forEach(function (w) {
+        document.fonts.load(w + ' 16px ' + family, text).catch(function () {});
+      });
+    } catch (e) {}
+  }
+
+  // ── 一層 ────────────────────────────────────
+  function makeSpine(title, onClick) {
+    var b = el('button', 'sp-spine');
+    b.type = 'button';
+    b.appendChild(el('span', '', title));
+    b.addEventListener('click', onClick);
+    labelSpine(b, title);
+    return b;
+  }
+  function labelSpine(b, title) {
+    b.firstChild.textContent = title;
+    b.setAttribute('aria-label', t.tBack + ' ' + title);
+    b.title = title;
+  }
+
+  function build() {
+    if (stack) return;
+    stack = el('div', 'sp-stack');
+    veil = el('div', 'sp-veil');
+    rootSpine = makeSpine(rootTitle, function () { go([]); });
+    rootSpine.classList.add('sp-root-spine');
+    stack.appendChild(veil);
+    stack.appendChild(rootSpine);
+    document.body.appendChild(stack);
+  }
+
+  function makePane(path, opts) {
+    var p = {
+      path: path, title: (opts && opts.label) || '', origin: (opts && opts.origin) || null,
+      hash: (opts && opts.hash) || '', dead: false,
+    };
+    var sec = p.el = el('section', 'sp-pane');
+    sec.setAttribute('data-path', path);
+
+    p.spine = makeSpine(p.title, function () { go(paths().slice(0, panes.indexOf(p) + 1)); });
+
+    p.body = el('div', 'sp-body');
+    p.body.tabIndex = -1;
+    var bar = el('div', 'sp-bar');
+    p.close = el('button', 'sp-close');
+    p.close.type = 'button';
+    // 頂列只有一顆：「←　前一篇的標題」，按了收掉這一層、回到前一篇
+    p.close.appendChild(el('span', 'sp-arrow', '←'));
+    p.closeTo = el('span', 'sp-close-to');
+    p.close.appendChild(p.closeTo);
+    p.close.addEventListener('click', function () { go(paths().slice(0, panes.indexOf(p))); });
+    bar.appendChild(p.close);
+
+    p.content = el('div', 'sp-content');
+    p.body.appendChild(bar);
+    p.body.appendChild(p.content);
+    sec.appendChild(p.spine);
+    sec.appendChild(p.body);
+    name(p, p.title);
+
+    var entry = load(path);
+    if (entry.data) render(p, entry.data);
+    else {
+      p.content.classList.add('is-loading');
+      p.content.appendChild(el('p', 'sp-wait', t.tLoading));
+      entry.promise.then(
+        function (data) { if (!p.dead) render(p, data); },
+        function () { if (!p.dead) giveUp(p); }
+      );
+    }
+    return p;
+  }
+
+  // 讀不到，或那一頁其實不是文章。
+  function giveUp(p) {
+    // 讀者剛點的：照一般連結的方式過去。
+    if (p.origin) { location.replace(p.path + p.hash); return; }
+    // 從網址還原的（舊的分享連結、文章搬家了）：丟掉這一層和它後面的，原文留著。
+    var at = panes.indexOf(p);
+    if (at === -1) return;
+    var target = paths().slice(0, at);
+    history.replaceState(history.state, '', urlFor(target));
+    sync(target, false);
+    releaseScroll();
+  }
+
+  function name(p, title) {
+    p.title = title;
+    labelSpine(p.spine, title);
+    p.el.setAttribute('aria-label', title);
+  }
+
+  function render(p, data) {
+    name(p, data.title);
+    var c = p.content;
+    c.textContent = '';
+    if (data.lang) c.setAttribute('lang', data.lang);
+
+    var head = el('header', 'sp-head');
+    if (!data.inlineTitle) head.appendChild(el('h2', 'sp-title', data.title));
+    if (data.date) {
+      var time = el('time', 'sp-date', data.date);
+      if (data.datetime) time.setAttribute('datetime', data.datetime);
+      head.appendChild(time);
+    }
+    c.appendChild(head);
+
+    var art = document.importNode(data.article, true);
+    art.className = 'sp-article';
+    // 文章裡的相對網址是相對於它自己那一頁的
+    var base = new URL(p.path, location.origin);
+    ['href', 'src'].forEach(function (attr) {
+      Array.prototype.forEach.call(art.querySelectorAll('[' + attr + ']'), function (n) {
+        var v = n.getAttribute(attr);
+        if (!v || v.charAt(0) === '#' || v.charAt(0) === '/' || /^[a-z][a-z0-9+.-]*:/i.test(v)) return;
+        try { n.setAttribute(attr, new URL(v, base).href); } catch (e) {}
+      });
+    });
+    c.appendChild(art);
+
+    // 滑開的文章不載入段落留言；要讀要寫，到那一篇自己的頁面。
+    var note = el('p', 'sp-note');
+    var link = el('a', '', t.tNote);
+    link.href = p.path;
+    note.appendChild(link);
+    c.appendChild(note);
+
+    if (data.katex && !document.querySelector('link[rel="stylesheet"][href="' + data.katex + '"]')) {
+      var css = el('link');
+      css.rel = 'stylesheet';
+      css.href = data.katex;
+      css.crossOrigin = 'anonymous';
+      document.head.appendChild(css);
+    }
+
+    c.classList.remove('is-loading');
+    p.ready = true;
+    if (p.el.isConnected) {
+      lay(); // 上一層的標題可能剛換成真的
+      if (p.hash) scrollInPane(p, p.hash, false);
+    }
+  }
+
+  function scrollInPane(p, hash, smooth) {
+    var id = hash.replace(/^#/, '');
+    try { id = decodeURIComponent(id); } catch (e) {}
+    if (!id) return false;
+    var target = null;
+    Array.prototype.some.call(p.content.querySelectorAll('[id]'), function (n) {
+      if (n.id === id) { target = n; return true; }
+      return false;
+    });
+    if (!target) return false;
+    var top = target.getBoundingClientRect().top - p.body.getBoundingClientRect().top + p.body.scrollTop - 64;
+    if (p.body.scrollTo) p.body.scrollTo({ top: top, behavior: smooth && !REDUCED.matches ? 'smooth' : 'auto' });
+    else p.body.scrollTop = top;
+    return true;
+  }
+
+  // ── 排位：每一層放哪裡、原文要不要讓位 ────────
+  function setX(node, x) { node.style.transform = 'translate3d(' + Math.round(x) + 'px,0,0)'; }
+  function setInert(node, on) {
+    if ('inert' in node) node.inert = on;
+    else if (on) node.setAttribute('aria-hidden', 'true');
+    else node.removeAttribute('aria-hidden');
+  }
+
+  function lay() {
+    if (!stack) return;
+    var n = panes.length;
+    var V = html.clientWidth;
+    var mobile = V < MOBILE;
+    var W = V;
+    var shift = 0;
+    var covered = false;   // 原文是不是被蓋住（收成書脊，或手機上被整層蓋住）
+    var xs = [];
+    var folded = n;        // 前面 folded 層收成書脊；等於 n 表示都沒收
+    var rootX = 0;
+    var i;
+
+    if (mobile) {
+      covered = n > 0;
+      folded = 0;
+      for (i = 0; i < n; i++) xs[i] = 0;
+    } else {
+      var textLeft = absLeft(rootBody);
+      var textW = rootBody.offsetWidth;
+      var minLeft = WIDE.matches ? 250 : 24;
+      // 原文貼到最左時，右邊還剩多少可以放滑開的層
+      var room = V - minLeft - textW - GAP;
+      // 層寬只跟視窗寬度有關、不跟層數有關，開第二層時第一層的字才不會重排。
+      // 右邊放得下幾層內文完整的寬度，就平分給幾層（例如 1920 寬是兩層各 559，跟原文三欄並排）。
+      var fit = Math.floor(room / W_TEXT);
+      if (fit >= 1) W = Math.min(W_MAX, Math.floor(room / fit));
+      else W = Math.round(room >= W_MIN ? room : Math.min(W_MAX, V - 2 * SPINE));
+      var first = V - W;   // 只開一層時那一層的左緣
+      // 原文讓位：只有一層並排時原文該在的位置。原文被蓋住時也停在這裡，收回一層時不用再動。
+      if (room >= W_MIN) shift = Math.max(0, textLeft + textW + GAP - first);
+
+      if (n && room >= W_MIN && n * W <= room) {
+        // 原文＋每一層都放得下，全部並排
+        folded = 0;
+        var x1 = V - n * W;
+        shift = Math.max(0, textLeft + textW + GAP - x1);
+        // 夠寬的話連右邊的直排標題一起留著
+        var frameRight = absLeft(frame) + frame.offsetWidth - parseFloat(getComputedStyle(frame).paddingRight);
+        var whole = frameRight + 24 - x1;
+        if (textLeft - whole >= minLeft) shift = Math.max(0, whole);
+        for (i = 0; i < n; i++) xs[i] = V - (n - i) * W;
+      } else if (n) {
+        // 放不下：最後 k 層完整並排，原文和前面的層收成書脊，貼在它們左邊
+        covered = true;
+        var k = n;
+        while (k > 1 && k * W + (n - k + 1) * SPINE > V) k--;
+        folded = n - k;
+        // 書脊放不下時先壓窄；壓到下限還放不下，最舊的幾條疊在最左邊（只看得到最上面那條）
+        var sp = Math.max(SPINE_MIN, Math.min(SPINE, (V - k * W) / (folded + 1)));
+        var left = V - k * W;
+        for (i = 0; i < n; i++) xs[i] = i < folded ? Math.max(0, left - (folded - i) * sp) : left + (i - folded) * W;
+        rootX = Math.max(0, left - (folded + 1) * sp);
+      }
+    }
+
+    stack.style.setProperty('--sp-w', W + 'px');
+    stack.style.setProperty('--sp-pad', Math.max(16, Math.min(32, (W - 520) / 2)) + 'px');
+    shift = Math.round(shift);
+    frame.style.transform = shift ? 'translate3d(' + (-shift) + 'px,0,0)' : '';
+    html.classList.toggle('sp-on', n > 0);
+    html.classList.toggle('sp-covered', covered);
+    setInert(frame, covered);
+    setX(rootSpine, rootX);
+    var edge = n && !covered ? xs[0] + shift : Infinity;   // 第一層左緣，換算成原文沒位移時的座標
+    Array.prototype.forEach.call(document.querySelectorAll('.post-head, .topbar .lang'), function (node) {
+      setInert(node, absLeft(node) + node.offsetWidth > edge);
+    });
+
+    panes.forEach(function (p, idx) {
+      var isFolded = !mobile && idx < folded && covered;
+      var under = mobile && idx < n - 1;
+      setX(p.el, xs[idx]);
+      p.el.style.zIndex = String(idx + 2);
+      p.el.classList.toggle('is-folded', isFolded);
+      setInert(p.body, isFolded || under);
+      p.spine.tabIndex = isFolded ? 0 : -1;
+      var prev = idx ? panes[idx - 1].title : rootTitle;
+      p.closeTo.textContent = prev;
+      p.close.setAttribute('aria-label', t.tBack + ' ' + prev);
+      // 後面還有層、自己又完整攤開著：標題可以按，按了回到這一層
+      var behind = !mobile && !isFolded && idx < n - 1;
+      p.el.classList.toggle('is-behind', behind);
+      var ttl = p.content.querySelector('.sp-title, .en-title');
+      if (ttl) {
+        if (behind) { ttl.tabIndex = 0; ttl.setAttribute('role', 'button'); ttl.title = t.tBack + ' ' + p.title; }
+        else { ttl.removeAttribute('tabindex'); ttl.removeAttribute('role'); ttl.removeAttribute('title'); }
+      }
+    });
+  }
+
+  function instantly(fn) {
+    build();
+    stack.classList.add('sp-noanim');
+    html.classList.add('sp-noanim');
+    fn();
+    void stack.offsetWidth;
+    stack.classList.remove('sp-noanim');
+    html.classList.remove('sp-noanim');
+  }
+
+  // ── 把畫面上的層換成 target ───────────────────
+  function sync(target, animate, opts) {
+    build();
+    var keep = 0;
+    while (keep < panes.length && keep < target.length && panes[keep].path === target[keep]) keep++;
+
+    var closed = panes.splice(keep);
+    var V = html.clientWidth;
+    var moving = animate && !REDUCED.matches;
+    closed.forEach(function (p) {
+      p.dead = true;
+      p.el.classList.add('is-leaving');
+      setInert(p.el, true);
+      if (moving) {
+        setX(p.el, V);
+        setTimeout(function () { if (p.el.parentNode) p.el.parentNode.removeChild(p.el); }, DUR + 80);
+      } else if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+    });
+
+    var opened = [];
+    for (var i = keep; i < target.length; i++) {
+      var last = i === target.length - 1;
+      var p = makePane(target[i], last ? opts : null);
+      setX(p.el, V);          // 從畫面右邊外面進來
+      stack.appendChild(p.el);
+      if (p.ready && p.hash) scrollInPane(p, p.hash, false);
+      panes.push(p);
+      opened.push(p);
+    }
+
+    if (!animate) instantly(lay);
+    else if (opened.length && moving) {
+      // 新的一層先在畫面外排好、畫好，隔兩格再開始位移；第一次上色的負擔才不會算在過場裡，起步不掉格。
+      void stack.offsetWidth;
+      requestAnimationFrame(function () { requestAnimationFrame(lay); });
+    } else lay();
+
+    if (opened.length) opened[opened.length - 1].body.focus({ preventScroll: true });
+    else if (closed.length) {
+      var back = closed[0].origin;
+      if (back && back.isConnected) back.focus({ preventScroll: true });
+      else if (panes.length) panes[panes.length - 1].body.focus({ preventScroll: true });
+    }
+  }
+
+  // ── 連結 ────────────────────────────────────
+  // 回傳這個連結要開的文章路徑；不是內文裡連到本站文章的連結就回傳 null。
+  function postLink(a) {
+    if (!a || !a.closest('.prose')) return null;
+    if (a.hasAttribute('download')) return null;
+    if (a.target && a.target !== '_self') return null;
+    var url;
+    try { url = new URL(a.href, location.href); } catch (e) { return null; }
+    if (url.origin !== location.origin || !POST_RE.test(url.pathname)) return null;
+    return url;
+  }
+  function paneOf(node) {
+    var sec = node.closest('.sp-pane');
+    if (!sec) return null;
+    for (var i = 0; i < panes.length; i++) if (panes[i].el === sec) return panes[i];
+    return null;
+  }
+
+  // 按前面那一篇的標題，回到那一層（後面開的層收掉）。只認標題，不認整層：
+  // 在前一層選字、點連結、滑到段落看留言，都不會被當成「回去」。
+  function titleTarget(node) {
+    if (!node || !node.closest || !panes.length) return null;
+    var ttl = node.closest('.sp-pane.is-behind .sp-title, .sp-pane.is-behind .en-title');
+    if (ttl) {
+      var p = paneOf(ttl);
+      return p ? paths().slice(0, panes.indexOf(p) + 1) : null;
+    }
+    // 原文的標題（夠寬、沒被蓋住的時候才點得到）
+    if (rootTitleEl && rootTitleEl.contains(node) && !node.closest('.sp-pane') && !html.classList.contains('sp-covered')) return [];
+    return null;
+  }
+
+  document.addEventListener('click', function (ev) {
+    if (ev.defaultPrevented || ev.button !== 0) return;
+    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var a = ev.target.closest && ev.target.closest('a[href]');
+    if (!a) {
+      var back = titleTarget(ev.target);
+      var sel = window.getSelection && window.getSelection();
+      if (back && !(sel && String(sel) !== '')) go(back);
+      return;
+    }
+    var from = paneOf(a);
+
+    // 滑開的文章裡的頁內錨點（註腳之類）：在那一層裡面捲，不動原文
+    if (from && a.closest('.sp-article')) {
+      var raw = a.getAttribute('href');
+      var u = null;
+      try { u = new URL(a.href, location.href); } catch (e) {}
+      if (raw.charAt(0) === '#' || (u && u.origin === location.origin && u.pathname === from.path && u.hash)) {
+        ev.preventDefault();
+        scrollInPane(from, raw.charAt(0) === '#' ? raw : u.hash, true);
+        return;
+      }
+    }
+
+    var url = postLink(a);
+    if (!url) return;
+    var path = url.pathname;
+    var depth = from ? panes.indexOf(from) + 1 : 0;   // 連結在第幾層（0＝原文）
+    var cur = paths();
+    var at = cur.indexOf(path);
+    var target;
+    if (path === rootPath) {
+      if (!from) return;            // 原文裡連到自己：照一般連結
+      target = [];                  // 滑開的文章連回原文：全部收起來
+    } else if (at === -1) {
+      target = cur.slice(0, depth).concat(path);      // 在這一層右邊開一層（原本在它右邊的先收掉）
+    } else if (at === depth - 1) {
+      return;                       // 文章連到自己：照一般連結
+    } else {
+      target = cur.slice(0, at + 1);                  // 已經開著：回到那一層
+    }
+    if (target.length > MAX_LAYERS) return;
+    ev.preventDefault();
+    go(target, { origin: a, hash: url.hash, label: a.textContent.trim() });
+  });
+
+  // 滑鼠移到、手指碰到、或鍵盤走到連結時先把那一篇讀回來，點下去就不用等。
+  var warmTimer = 0;
+  function warm(ev) {
+    var a = ev.target.closest && ev.target.closest('a[href]');
+    var url = postLink(a);
+    if (!url || url.pathname === rootPath) return;
+    clearTimeout(warmTimer);
+    if (ev.type === 'mouseover') warmTimer = setTimeout(function () { load(url.pathname); }, 80);
+    else load(url.pathname);
+  }
+  document.addEventListener('mouseover', warm);
+  document.addEventListener('focusin', warm);
+  document.addEventListener('touchstart', warm, { passive: true });
+
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('role') === 'button') {
+      var back = titleTarget(ev.target);
+      if (back) { ev.preventDefault(); go(back); }
+      return;
+    }
+    if (ev.key !== 'Escape' || !panes.length || ev.defaultPrevented) return;
+    if (ev.target.closest && ev.target.closest('.mc-write')) return; // 留言輸入區自己會處理 Esc
+    go(paths().slice(0, -1));
+  });
+
+  window.addEventListener('popstate', function () {
+    clearTimeout(backing);
+    backing = 0;
+    var y = rootY;
+    sync(pathsFromURL(), true);
+    keepScroll(y, releaseScroll);
+  });
+  // 開著層離開這一頁時，把原文讀到哪裡記在這筆紀錄上，回來還原層的時候一起還原。
+  window.addEventListener('pagehide', function () {
+    if (!panes.length) return;
+    try {
+      var st = history.state || {};
+      history.replaceState({ sp: true, prev: st.prev || null, y: window.pageYOffset }, '');
+    } catch (e) {}
+  });
+
+  var resizeQueued = false;
+  function relay() {
+    if (resizeQueued || !panes.length) return;
+    resizeQueued = true;
+    requestAnimationFrame(function () {
+      resizeQueued = false;
+      instantly(lay);
+    });
+  }
+  window.addEventListener('resize', relay);
+  if (WIDE.addEventListener) WIDE.addEventListener('change', relay);
+
+  html.classList.add('sp-ready');
+  var initial = pathsFromURL();
+  if (initial.length) {
+    holdScroll();
+    sync(initial, false);
+    var y = history.state && history.state.y;
+    if (typeof y === 'number') {
+      keepScroll(y);
+      window.addEventListener('load', function () { keepScroll(y); });
+    }
+  }
+})();
