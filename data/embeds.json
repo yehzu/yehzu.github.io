@@ -2,15 +2,15 @@
   "urls": {
     "https://betweengos.com/34-strengths-finder/": {
       "embed": true,
-      "why": "ok"
+      "why": "ok (browser)"
     },
     "https://join.heptabase.com?invite-acc-id=20e33405-8505-4972-a475-e0eedc0680b6": {
-      "embed": true,
-      "why": "ok"
+      "embed": false,
+      "why": "browser: blocked (net::ERR_BLOCKED_BY_RESPONSE)"
     },
     "https://lynnihlin.com/portfolio-posts/learner/": {
       "embed": false,
-      "why": "unreachable"
+      "why": "browser: blocked (net::ERR_HTTP2_PROTOCOL_ERROR)"
     },
     "https://readingoutpost.com/heptabase-alan/": {
       "embed": false,
@@ -18,7 +18,7 @@
     },
     "https://www.eslite.com/product/1001247312485837": {
       "embed": false,
-      "why": "status 403"
+      "why": "x-frame-options"
     }
   }
 }

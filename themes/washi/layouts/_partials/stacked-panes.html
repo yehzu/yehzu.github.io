@@ -5,8 +5,7 @@
   data-t-back="{{ T "spBack" }}"
   data-t-loading="{{ T "spLoading" }}"
   data-t-note="{{ T "spNote" }}"
-  data-t-new-tab="{{ T "spNewTab" }}"
-  data-t-stuck="{{ T "spStuck" }}"></div>
+  data-t-new-tab="{{ T "spNewTab" }}"></div>
 {{- $js := resources.Get "js/stacked-panes.js" }}
 {{- if hugo.IsProduction }}
 {{- $js = $js | minify | fingerprint }}

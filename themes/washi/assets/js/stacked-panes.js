@@ -26,7 +26,7 @@
   var GAP = 32;          // 原文內文右緣到第一層之間至少留這麼多
   var MOBILE = 720;      // 跟 washi.css 的手機斷點是同一個數字
   var MAX_LAYERS = 12;
-  var STUCK = 12000;     // 站外側頁過這麼久還沒載入完，就多給一個「改在新分頁開啟」的出口
+  var REVEAL = 2500;     // 站外側頁最多等這麼久就顯示：load 事件要等對方所有資源到齊，內容通常早就畫好了
   // 站外側頁的權限：可以跑它自己的腳本、送表單、開新分頁；不給 allow-top-navigation，
   // 它沒辦法把整個視窗導去別的地方。
   var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
@@ -77,7 +77,10 @@
       if (ext) return;   // 站外側頁後面不會再有層
       if (isExt(raw)) {
         // 站外網址先收下；是不是真的出自前一層內文裡准許嵌入的連結，開那一層時才查（checkExt）
-        try { ext = new URL(raw).href; } catch (e) {}
+        try {
+          var u = new URL(raw);
+          if (u.origin !== location.origin) ext = u.href;
+        } catch (e) {}
         return;
       }
       if (raw.charAt(0) !== '/' || raw.charAt(1) === '/') return;
@@ -107,6 +110,8 @@
     var st = history.state;
     // 站外側頁裡換過頁的話，瀏覽紀錄裡多了它自己的幾筆，「上一頁」退的是側頁裡的那一頁、不是收層：
     // 這時候改成往前記一筆。紀錄筆數沒變（也還沒到瀏覽器的上限）才知道它沒換過頁。
+    // 已知的限制：這樣收掉之後按瀏覽器的上一頁，會先把側頁開回來，而且側頁留下的那幾筆各要多按一次
+    // （側頁已經不在，那幾筆沒有東西可退）。瀏覽器不讓外層知道側頁在紀錄裡走了幾步，沒辦法替它跳過。
     var last = panes[panes.length - 1];
     var clean = !last || !last.ext || (history.length === last.histLen && history.length < 50);
     if (clean && target.length < cur.length && st && st.sp && st.prev && same(st.prev, target)) {
@@ -298,7 +303,8 @@
   function checkExt(p, before) {
     var found = function (a) {
       if (p.dead) return;
-      if (!a) { giveUp(p); return; }
+      // 手機上不開站外側頁（extLink 也是這樣）：桌機分享出來的連結在手機打開，就只看原文
+      if (!a || html.clientWidth < MOBILE) { giveUp(p); return; }
       name(p, a.textContent.trim());
       if (p.el.isConnected) lay();
       frameIn(p);
@@ -315,21 +321,14 @@
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.title = p.title;
     var wait = p.content.firstChild;
-    var stuck = setTimeout(function () {
-      // 一直沒載入完（對方慢，或臨時擋了）：留著繼續等，同時給一個出口
-      if (p.dead || !wait.parentNode) return;
-      wait.textContent = '';
-      var a = el('a', '', t.tStuck);
-      a.href = p.path;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      wait.appendChild(a);
-    }, STUCK);
-    f.addEventListener('load', function () {
-      clearTimeout(stuck);
+    // 載入完就顯示；對方有資源一直卡著的話也不多等，免得內容早就畫好了、側頁卻還是一片空白
+    var show = function () {
+      clearTimeout(timer);
       p.content.classList.remove('is-loading');
       if (wait.parentNode) wait.parentNode.removeChild(wait);
-    });
+    };
+    var timer = setTimeout(show, REVEAL);
+    f.addEventListener('load', show);
     f.src = p.path;
     p.content.appendChild(f);
   }
@@ -760,6 +759,7 @@
       if (back) { ev.preventDefault(); go(back); }
       return;
     }
+    // （焦點在站外側頁裡面時，按鍵是送給那個網頁的，這裡收不到 Esc；要收掉就按頂列的「←」或點原文）
     if (ev.key !== 'Escape' || !panes.length || ev.defaultPrevented) return;
     if (ev.target.closest && ev.target.closest('.mc-write')) return; // 留言輸入區自己會處理 Esc
     go(paths().slice(0, -1));

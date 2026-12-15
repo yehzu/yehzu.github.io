@@ -31,8 +31,10 @@ jobs:
           hugo-version: 'latest'
           extended: true
 
-      # 內文新加的站外連結：看對方准不准被嵌入，補進 data/embeds.json（已經在清單裡的不重查）。
-      # 查不到就當不能嵌，那個連結照舊開新分頁；這一步失敗不擋部署。
+      # 重查內文的站外連結，更新這次建置用的 data/embeds.json（不會寫回 repo）。這裡只會把連結降成開新分頁：
+      # 對方現在明講不准嵌入、或連結已失效 → 開新分頁；查不出來（被擋、逾時）→ 沿用 repo 裡的結果。
+      # 新連結要變成可嵌，得在自己電腦跑 node scripts/check-embeds.mjs --browser 再 commit（見腳本開頭）。
+      # 這一步失敗不擋部署，直接用 repo 裡的清單。
       - name: Check new external links
         continue-on-error: true
         run: node scripts/check-embeds.mjs
