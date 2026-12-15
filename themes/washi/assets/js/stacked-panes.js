@@ -1,5 +1,6 @@
 // 並排閱讀：內文裡連到本站其他文章的連結，點了不跳頁，那一篇從右邊滑開，跟原文並排。
 // 滑開的文章裡再點站內文章連結，就再往右開一層。放不下時，前面的層收成左邊一條直排標題的書脊。
+// 並排的時候，在前面任何一篇的內文上點一下，就回到那一篇、它右邊的層收掉。
 // 手機上是一層蓋一層，頂列有返回。
 // 每一層都記在網址（?stacked=/posts/…/），上一頁收一層、重新整理會還原。
 // 沒有 JS 時連結就是一般連結；按著 cmd／ctrl／shift 點、或用中鍵點，也照瀏覽器原本的行為。
@@ -189,6 +190,11 @@
     rootSpine.classList.add('sp-root-spine');
     stack.appendChild(veil);
     stack.appendChild(rootSpine);
+    // iOS／iPadOS 的 Safari 只對「本身有點擊處理」的元素送出點擊；掛個空的，內文上的點擊才會傳到 document
+    var noop = function () {};
+    stack.addEventListener('click', noop);
+    var post = document.querySelector('.post');
+    if (post) post.addEventListener('click', noop);
     document.body.appendChild(stack);
   }
 
@@ -438,6 +444,7 @@
     var closed = panes.splice(keep);
     var V = html.clientWidth;
     var moving = animate && !REDUCED.matches;
+    if (closed.length && moving) settling = Date.now() + DUR;
     closed.forEach(function (p) {
       p.dead = true;
       p.el.classList.add('is-leaving');
@@ -492,8 +499,7 @@
     return null;
   }
 
-  // 按前面那一篇的標題，回到那一層（後面開的層收掉）。只認標題，不認整層：
-  // 在前一層選字、點連結、滑到段落看留言，都不會被當成「回去」。
+  // 按前面那一篇的標題，回到那一層（後面開的層收掉）。鍵盤走到標題按 Enter／空白鍵也走這裡。
   function titleTarget(node) {
     if (!node || !node.closest || !panes.length) return null;
     var ttl = node.closest('.sp-pane.is-behind .sp-title, .sp-pane.is-behind .en-title');
@@ -506,14 +512,70 @@
     return null;
   }
 
+  // 在前面那一篇的內文上點一下，也回到那一層。只認「按下去沒移動、放開」的單純點擊：
+  // 拖曳選字、連點選字、點掉原本選著的字、點連結或按鈕、點留言區，都不算。
+  var QUIET = 'a[href], button, input, textarea, select, label, summary, audio, video, iframe, ' +
+    '[contenteditable=""], [contenteditable="true"], .mc-side, .mc-other';
+  var SLOP = 4;          // 按下到放開，滑鼠移動超過這麼多 px 就當成拖曳
+  var CLICK_WAIT = 350;  // 等這麼久才收層：這段時間內再按一次（連點兩下選字）就不收
+  var press = null;      // 最近一次按下：位置、當時有沒有選著字
+  var backTimer = 0;
+  var settling = 0;      // 剛收過層、過場還沒跑完的截止時間：這段時間內文上的點擊不算
+
+  function hasSelection() {
+    var sel = window.getSelection && window.getSelection();
+    return !!sel && String(sel) !== '';
+  }
+  function areaTarget(ev) {
+    var node = ev.target;
+    if (!node || !node.closest || !panes.length) return null;
+    // 收層的過場中，離開的那一層不收滑鼠，點擊會落到它下面的層：不算
+    if (Date.now() < settling) return null;
+    if (node.closest(QUIET)) return null;
+    var sec = node.closest('.sp-pane');
+    if (sec) {
+      var p = paneOf(sec);
+      if (!p || !sec.classList.contains('is-behind') || !p.body.contains(node)) return null;
+      // 按在這一層的捲軸上不算
+      if (node === p.body && ev.clientX - p.body.getBoundingClientRect().left >= p.body.clientWidth) return null;
+      return paths().slice(0, panes.indexOf(p) + 1);
+    }
+    // 原文：夠寬、沒被蓋住的時候才點得到
+    if (node.closest('.sp-stack') || html.classList.contains('sp-covered')) return null;
+    return node.closest('.post') ? [] : null;
+  }
+  function isPlainClick(ev) {
+    if (!press || press.selected || ev.detail > 1) return false;
+    if (Math.abs(ev.clientX - press.x) > SLOP || Math.abs(ev.clientY - press.y) > SLOP) return false;
+    return !hasSelection();
+  }
+  function backLater(target) {
+    clearTimeout(backTimer);
+    var then = paths();
+    backTimer = setTimeout(function () {
+      // 等的這段時間層變了（鍵盤開了新的一層、按了上一頁…）就不收
+      if (same(paths(), then)) go(target);
+    }, CLICK_WAIT);
+  }
+  document.addEventListener('mousedown', function (ev) {
+    clearTimeout(backTimer);
+    press = ev.button === 0 ? { x: ev.clientX, y: ev.clientY, selected: hasSelection() } : null;
+  }, true);
+
   document.addEventListener('click', function (ev) {
     if (ev.defaultPrevented || ev.button !== 0) return;
     if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     var a = ev.target.closest && ev.target.closest('a[href]');
     if (!a) {
+      if (!panes.length) return;
       var back = titleTarget(ev.target);
-      var sel = window.getSelection && window.getSelection();
-      if (back && !(sel && String(sel) !== '')) go(back);
+      if (back) {
+        if (!hasSelection() && ev.detail <= 1) go(back);
+        return;
+      }
+      if (!isPlainClick(ev)) return;
+      back = areaTarget(ev);
+      if (back) backLater(back);
       return;
     }
     var from = paneOf(a);

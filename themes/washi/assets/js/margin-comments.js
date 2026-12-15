@@ -161,6 +161,8 @@
     // 窄螢幕沒有頁邊可以滑：點一下段落，在段落下方開合。
     row.p.addEventListener('click', function (ev) {
       if (WIDE.matches) return;
+      // 旁邊並排開著別篇文章時，點原文是「回到原文」（stacked-panes.js），不開合留言
+      if (document.documentElement.classList.contains('sp-on')) return;
       if (ev.target.closest && ev.target.closest('a, button')) return;
       var sel = window.getSelection && window.getSelection();
       if (sel && String(sel) !== '') return;
