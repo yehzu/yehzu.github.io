@@ -18,6 +18,8 @@
   var SPINE = 46;        // 書脊寬
   var W_MAX = 584;       // 一層最寬：內文 520＋左右各 32
   var W_MIN = 480;       // 窄於這個就不跟原文並排，原文改收成書脊
+  var W_TEXT = 552;      // 內文 520＋左右各 16：層寬不小於這個，內文欄就維持 520、不會重新斷行
+  var SPINE_MIN = 28;    // 書脊再窄，直排標題就看不到了
   var GAP = 32;          // 原文內文右緣到第一層之間至少留這麼多
   var MOBILE = 720;      // 跟 washi.css 的手機斷點是同一個數字
   var MAX_LAYERS = 12;
@@ -80,16 +82,40 @@
   }
 
   // 換到 target 這組層。收層時如果上一筆瀏覽紀錄剛好就是那個狀態，就用上一頁回去，紀錄才不會越疊越長。
+  var backing = 0;   // 已經叫瀏覽器回上一筆、還沒回來；這段時間不再動紀錄，免得多退一筆
   function go(target, opts) {
+    if (backing) return;
     var cur = paths();
     if (same(cur, target)) return;
     var st = history.state;
     if (target.length < cur.length && st && st.sp && st.prev && same(st.prev, target)) {
+      backing = setTimeout(function () { backing = 0; }, 1000);
       history.back();
       return;
     }
+    holdScroll();
     history.pushState({ sp: true, prev: cur }, '', urlFor(target));
     sync(target, true, opts);
+  }
+
+  // 開著層的時候，原文捲到哪裡由我們自己顧：瀏覽器在上一頁／下一頁時會把捲動位置還原成
+  // 「離開那一筆紀錄時」的位置，收一層原文就會跳走。沒有層的時候交還給瀏覽器，
+  // 從別頁按上一頁回來才會回到原本讀到的地方。
+  function holdScroll() {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  }
+  function releaseScroll() {
+    if ('scrollRestoration' in history && !panes.length) history.scrollRestoration = 'auto';
+  }
+  // 原文目前捲到哪裡。捲動事件是下一格才送的，所以瀏覽器剛把位置還原掉的那一刻，這裡還是原本的值。
+  var rootY = window.pageYOffset;
+  window.addEventListener('scroll', function () { rootY = window.pageYOffset; }, { passive: true });
+  // 有的瀏覽器（WebKit）在 popstate 之後才還原捲動位置，上面的設定來不及擋：事後看到被搬走就搬回來。
+  function keepScroll(y, then) {
+    var fix = function () { if (Math.abs(window.pageYOffset - y) > 1) window.scrollTo(0, y); };
+    fix();
+    requestAnimationFrame(fix);
+    setTimeout(function () { fix(); if (then) then(); }, 120);
   }
 
   // ── 讀文章 ──────────────────────────────────
@@ -172,12 +198,12 @@
       hash: (opts && opts.hash) || '', dead: false,
     };
     var sec = p.el = el('section', 'sp-pane');
-    sec.tabIndex = -1;
     sec.setAttribute('data-path', path);
 
     p.spine = makeSpine(p.title, function () { go(paths().slice(0, panes.indexOf(p) + 1)); });
 
     p.body = el('div', 'sp-body');
+    p.body.tabIndex = -1;
     var bar = el('div', 'sp-bar');
     p.close = el('button', 'sp-close');
     p.close.type = 'button';
@@ -205,11 +231,23 @@
       p.content.appendChild(el('p', 'sp-wait', t.tLoading));
       entry.promise.then(
         function (data) { if (!p.dead) render(p, data); },
-        // 讀不到，或那一頁其實不是文章：照一般連結的方式過去。
-        function () { if (!p.dead) location.replace(path + p.hash); }
+        function () { if (!p.dead) giveUp(p); }
       );
     }
     return p;
+  }
+
+  // 讀不到，或那一頁其實不是文章。
+  function giveUp(p) {
+    // 讀者剛點的：照一般連結的方式過去。
+    if (p.origin) { location.replace(p.path + p.hash); return; }
+    // 從網址還原的（舊的分享連結、文章搬家了）：丟掉這一層和它後面的，原文留著。
+    var at = panes.indexOf(p);
+    if (at === -1) return;
+    var target = paths().slice(0, at);
+    history.replaceState(history.state, '', urlFor(target));
+    sync(target, false);
+    releaseScroll();
   }
 
   function name(p, title) {
@@ -262,8 +300,11 @@
     }
 
     c.classList.remove('is-loading');
-    lay(); // 上一層的標題可能剛換成真的
-    if (p.hash) scrollInPane(p, p.hash, false);
+    p.ready = true;
+    if (p.el.isConnected) {
+      lay(); // 上一層的標題可能剛換成真的
+      if (p.hash) scrollInPane(p, p.hash, false);
+    }
   }
 
   function scrollInPane(p, hash, smooth) {
@@ -313,7 +354,11 @@
       var minLeft = WIDE.matches ? 250 : 24;
       // 原文貼到最左時，右邊還剩多少可以放滑開的層
       var room = V - minLeft - textW - GAP;
-      W = Math.round(room >= W_MIN ? Math.min(W_MAX, room) : Math.min(W_MAX, V - 2 * SPINE));
+      // 層寬只跟視窗寬度有關、不跟層數有關，開第二層時第一層的字才不會重排。
+      // 右邊放得下幾層內文完整的寬度，就平分給幾層（例如 1920 寬是兩層各 559，跟原文三欄並排）。
+      var fit = Math.floor(room / W_TEXT);
+      if (fit >= 1) W = Math.min(W_MAX, Math.floor(room / fit));
+      else W = Math.round(room >= W_MIN ? room : Math.min(W_MAX, V - 2 * SPINE));
       var first = V - W;   // 只開一層時那一層的左緣
       // 原文讓位：只有一層並排時原文該在的位置。原文被蓋住時也停在這裡，收回一層時不用再動。
       if (room >= W_MIN) shift = Math.max(0, textLeft + textW + GAP - first);
@@ -334,20 +379,26 @@
         var k = n;
         while (k > 1 && k * W + (n - k + 1) * SPINE > V) k--;
         folded = n - k;
-        var sp = Math.min(SPINE, (V - k * W) / (folded + 1));
+        // 書脊放不下時先壓窄；壓到下限還放不下，最舊的幾條疊在最左邊（只看得到最上面那條）
+        var sp = Math.max(SPINE_MIN, Math.min(SPINE, (V - k * W) / (folded + 1)));
         var left = V - k * W;
-        for (i = 0; i < n; i++) xs[i] = i < folded ? left - (folded - i) * sp : left + (i - folded) * W;
-        rootX = left - (folded + 1) * sp;
+        for (i = 0; i < n; i++) xs[i] = i < folded ? Math.max(0, left - (folded - i) * sp) : left + (i - folded) * W;
+        rootX = Math.max(0, left - (folded + 1) * sp);
       }
     }
 
     stack.style.setProperty('--sp-w', W + 'px');
+    stack.style.setProperty('--sp-pad', Math.max(16, Math.min(32, (W - 520) / 2)) + 'px');
     shift = Math.round(shift);
     frame.style.transform = shift ? 'translate3d(' + (-shift) + 'px,0,0)' : '';
     html.classList.toggle('sp-on', n > 0);
     html.classList.toggle('sp-covered', covered);
     setInert(frame, covered);
     setX(rootSpine, rootX);
+    var edge = n && !covered ? xs[0] + shift : Infinity;   // 第一層左緣，換算成原文沒位移時的座標
+    Array.prototype.forEach.call(document.querySelectorAll('.post-head, .topbar .lang'), function (node) {
+      setInert(node, absLeft(node) + node.offsetWidth > edge);
+    });
 
     panes.forEach(function (p, idx) {
       var isFolded = !mobile && idx < folded && covered;
@@ -396,6 +447,7 @@
       var p = makePane(target[i], last ? opts : null);
       setX(p.el, V);          // 從畫面右邊外面進來
       stack.appendChild(p.el);
+      if (p.ready && p.hash) scrollInPane(p, p.hash, false);
       panes.push(p);
       opened.push(p);
     }
@@ -407,11 +459,11 @@
       requestAnimationFrame(function () { requestAnimationFrame(lay); });
     } else lay();
 
-    if (opened.length) opened[opened.length - 1].el.focus({ preventScroll: true });
+    if (opened.length) opened[opened.length - 1].body.focus({ preventScroll: true });
     else if (closed.length) {
       var back = closed[0].origin;
       if (back && back.isConnected) back.focus({ preventScroll: true });
-      else if (panes.length) panes[panes.length - 1].el.focus({ preventScroll: true });
+      else if (panes.length) panes[panes.length - 1].body.focus({ preventScroll: true });
     }
   }
 
@@ -494,7 +546,21 @@
     go(paths().slice(0, -1));
   });
 
-  window.addEventListener('popstate', function () { sync(pathsFromURL(), true); });
+  window.addEventListener('popstate', function () {
+    clearTimeout(backing);
+    backing = 0;
+    var y = rootY;
+    sync(pathsFromURL(), true);
+    keepScroll(y, releaseScroll);
+  });
+  // 開著層離開這一頁時，把原文讀到哪裡記在這筆紀錄上，回來還原層的時候一起還原。
+  window.addEventListener('pagehide', function () {
+    if (!panes.length) return;
+    try {
+      var st = history.state || {};
+      history.replaceState({ sp: true, prev: st.prev || null, y: window.pageYOffset }, '');
+    } catch (e) {}
+  });
 
   var resizeQueued = false;
   function relay() {
@@ -510,5 +576,13 @@
 
   html.classList.add('sp-ready');
   var initial = pathsFromURL();
-  if (initial.length) sync(initial, false);
+  if (initial.length) {
+    holdScroll();
+    sync(initial, false);
+    var y = history.state && history.state.y;
+    if (typeof y === 'number') {
+      keepScroll(y);
+      window.addEventListener('load', function () { keepScroll(y); });
+    }
+  }
 })();
