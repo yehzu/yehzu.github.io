@@ -28,6 +28,8 @@ defaultContentLanguageInSubdir = false
     author = "yehzu"
     # 段落留言的後台（Cloudflare Worker）。拿掉這行，文章頁就不載入留言。
     commentsAPI = "https://yehzu-comments.yehzu-comments.workers.dev"
+    # 站外連結預覽卡的後台（Cloudflare Worker yehzu-link-preview）。拿掉這行，卡片就只有連結的字、網域與「前往原網站」。
+    linkPreviewAPI = "https://yehzu-link-preview.yehzu-comments.workers.dev"
 
     [[params.social]]
         name = "GitHub"
