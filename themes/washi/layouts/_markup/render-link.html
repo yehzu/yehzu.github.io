@@ -1,0 +1,13 @@
+{{- /* 內文連結。連到站外的一律 target="_blank"：沒有 JS、或在手機上，就是開新分頁，讀者不會從這一頁離開。
+       桌機上 stacked-panes.js 會改成從右邊滑開一個側頁，側頁裡放什麼看 data/embeds.json
+       （scripts/check-embeds.mjs 產生）：
+       ・對方准許嵌入的：data-sp-embed，側頁裡就是那個網頁
+       ・其餘的：data-sp-card，側頁裡是一張預覽卡，內容是點的當下向 params.linkPreviewAPI 要的 */ -}}
+{{- $dest := .Destination -}}
+{{- $ext := or (strings.HasPrefix $dest "http://") (strings.HasPrefix $dest "https://") -}}
+{{- /* 清單裡沒有的站外連結（腳本沒認出來的寫法）什麼標記都不加，就是開新分頁：後台只認清單裡的網址 */ -}}
+{{- $embed := false -}}
+{{- $known := false -}}
+{{- if $ext }}{{ with hugo.Data.embeds }}{{ with index .urls $dest }}{{ $known = true }}{{ $embed = .embed }}{{ end }}{{ end }}{{ end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} target="_blank" rel="noopener"{{ if $embed }} data-sp-embed{{ else if $known }} data-sp-card{{ end }}{{ end }}>{{ .Text }}</a>
+{{- /**/ -}}
