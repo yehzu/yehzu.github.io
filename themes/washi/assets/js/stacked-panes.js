@@ -2,6 +2,8 @@
 // 滑開的文章裡再點站內文章連結，就再往右開一層。放不下時，前面的層收成左邊一條直排標題的書脊。
 // 並排的時候，在前面任何一篇的內文上點一下，就回到那一篇、它右邊的層收掉。
 // 手機上是一層蓋一層，頂列有返回。
+// 連到站外的連結，建置時確認過對方准許嵌入的（帶 data-sp-embed），也從右邊滑開：側頁裡裝的是那個網頁本身。
+// 在側頁裡再點連結，就在同一個側頁裡換頁，不會再往右開一層。其餘的站外連結照 HTML 寫的開新分頁。
 // 每一層都記在網址（?stacked=/posts/…/），上一頁收一層、重新整理會還原。
 // 沒有 JS 時連結就是一般連結；按著 cmd／ctrl／shift 點、或用中鍵點，也照瀏覽器原本的行為。
 (function () {
@@ -24,6 +26,10 @@
   var GAP = 32;          // 原文內文右緣到第一層之間至少留這麼多
   var MOBILE = 720;      // 跟 washi.css 的手機斷點是同一個數字
   var MAX_LAYERS = 12;
+  var STUCK = 12000;     // 站外側頁過這麼久還沒載入完，就多給一個「改在新分頁開啟」的出口
+  // 站外側頁的權限：可以跑它自己的腳本、送表單、開新分頁；不給 allow-top-navigation，
+  // 它沒辦法把整個視窗導去別的地方。
+  var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox';
   var DUR = 480;         // 跟 washi.css 的 --sp-dur 是同一個數字
   // 寬螢幕上原文的留言浮在內文左邊的頁邊（244px）；原文左移讓位時不能把它推出畫面。
   var WIDE = window.matchMedia('(min-width: 1380px)');
@@ -55,6 +61,8 @@
     return true;
   }
   function paths() { return panes.map(function (p) { return p.path; }); }
+  // 站外側頁那一層的 path 是完整網址；站內文章是 /posts/…/
+  function isExt(path) { return /^https:\/\//.test(path); }
   function absLeft(node) {
     var x = 0;
     while (node) { x += node.offsetLeft; node = node.offsetParent; }
@@ -64,12 +72,20 @@
   // ── 網址 ────────────────────────────────────
   function pathsFromURL() {
     var out = [];
+    var ext = '';
     new URLSearchParams(location.search).getAll(PARAM).forEach(function (raw) {
+      if (ext) return;   // 站外側頁後面不會再有層
+      if (isExt(raw)) {
+        // 站外網址先收下；是不是真的出自前一層內文裡准許嵌入的連結，開那一層時才查（checkExt）
+        try { ext = new URL(raw).href; } catch (e) {}
+        return;
+      }
       if (raw.charAt(0) !== '/' || raw.charAt(1) === '/') return;
       var p = norm(raw);
       if (!POST_RE.test(p) || p === rootPath || out.indexOf(p) !== -1) return;
       if (out.length < MAX_LAYERS) out.push(p);
     });
+    if (ext && out.length < MAX_LAYERS) out.push(ext);
     return out;
   }
   function urlFor(list) {
@@ -78,7 +94,7 @@
     var parts = [];
     var rest = u.searchParams.toString();
     if (rest) parts.push(rest);
-    list.forEach(function (p) { parts.push(PARAM + '=' + p); });
+    list.forEach(function (p) { parts.push(PARAM + '=' + (isExt(p) ? encodeURIComponent(p) : p)); });
     return u.pathname + (parts.length ? '?' + parts.join('&') : '') + u.hash;
   }
 
@@ -89,7 +105,11 @@
     var cur = paths();
     if (same(cur, target)) return;
     var st = history.state;
-    if (target.length < cur.length && st && st.sp && st.prev && same(st.prev, target)) {
+    // 站外側頁裡換過頁的話，瀏覽紀錄裡多了它自己的幾筆，「上一頁」退的是側頁裡的那一頁、不是收層：
+    // 這時候改成往前記一筆。紀錄筆數沒變（也還沒到瀏覽器的上限）才知道它沒換過頁。
+    var last = panes[panes.length - 1];
+    var clean = !last || !last.ext || (history.length === last.histLen && history.length < 50);
+    if (clean && target.length < cur.length && st && st.sp && st.prev && same(st.prev, target)) {
       backing = setTimeout(function () { backing = 0; }, 1000);
       history.back();
       return;
@@ -97,6 +117,8 @@
     holdScroll();
     history.pushState({ sp: true, prev: cur }, '', urlFor(target));
     sync(target, true, opts);
+    last = panes[panes.length - 1];
+    if (last && last.ext) last.histLen = history.length;
   }
 
   // 開著層的時候，原文捲到哪裡由我們自己顧：瀏覽器在上一頁／下一頁時會把捲動位置還原成
@@ -205,6 +227,8 @@
     };
     var sec = p.el = el('section', 'sp-pane');
     sec.setAttribute('data-path', path);
+    p.ext = isExt(path);
+    p.histLen = -1;
 
     p.spine = makeSpine(p.title, function () { go(paths().slice(0, panes.indexOf(p) + 1)); });
 
@@ -227,6 +251,22 @@
     sec.appendChild(p.body);
     name(p, p.title);
 
+    if (p.ext) {
+      sec.classList.add('sp-ext');
+      p.out = el('a', 'sp-out', t.tNewTab + '　↗');
+      p.out.href = path;
+      p.out.target = '_blank';
+      p.out.rel = 'noopener';
+      bar.appendChild(p.out);
+      p.content.className = 'sp-frame is-loading';
+      p.content.appendChild(el('p', 'sp-wait', t.tLoading));
+      p.ready = true;
+      // 讀者剛點的連結已經確認過；從網址還原的要先查它是不是出自前一層的內文
+      if (p.origin) frameIn(p);
+      else checkExt(p, opts && opts.before);
+      return p;
+    }
+
     var entry = load(path);
     if (entry.data) render(p, entry.data);
     else {
@@ -240,10 +280,64 @@
     return p;
   }
 
+  // ── 站外側頁 ────────────────────────────────
+  // 內文裡帶 data-sp-embed、連到 href 的那個連結；沒有就回傳 null。
+  function embedAnchor(scope, href) {
+    var hit = null;
+    Array.prototype.some.call(scope.querySelectorAll('.prose a[data-sp-embed]'), function (a) {
+      var u;
+      try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return false; }
+      if (u.href !== href) return false;
+      hit = a;
+      return true;
+    });
+    return hit;
+  }
+  // 從網址還原的站外側頁：網址誰都能改，所以只開「前一層內文裡真的有、而且建置時確認過能嵌」的那幾個，
+  // 別人沒辦法拿一條分享連結，讓這個站把任意網頁框進來。before 是前一層的 path（null＝原文）。
+  function checkExt(p, before) {
+    var found = function (a) {
+      if (p.dead) return;
+      if (!a) { giveUp(p); return; }
+      name(p, a.textContent.trim());
+      if (p.el.isConnected) lay();
+      frameIn(p);
+    };
+    if (!before) { setTimeout(function () { found(embedAnchor(rootBody, p.path)); }, 0); return; }
+    load(before).promise.then(
+      function (data) { found(embedAnchor(data.article, p.path)); },
+      function () { found(null); }
+    );
+  }
+  function frameIn(p) {
+    var f = p.frame = el('iframe');
+    f.setAttribute('sandbox', SANDBOX);
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    f.title = p.title;
+    var wait = p.content.firstChild;
+    var stuck = setTimeout(function () {
+      // 一直沒載入完（對方慢，或臨時擋了）：留著繼續等，同時給一個出口
+      if (p.dead || !wait.parentNode) return;
+      wait.textContent = '';
+      var a = el('a', '', t.tStuck);
+      a.href = p.path;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      wait.appendChild(a);
+    }, STUCK);
+    f.addEventListener('load', function () {
+      clearTimeout(stuck);
+      p.content.classList.remove('is-loading');
+      if (wait.parentNode) wait.parentNode.removeChild(wait);
+    });
+    f.src = p.path;
+    p.content.appendChild(f);
+  }
+
   // 讀不到，或那一頁其實不是文章。
   function giveUp(p) {
     // 讀者剛點的：照一般連結的方式過去。
-    if (p.origin) { location.replace(p.path + p.hash); return; }
+    if (p.origin && !p.ext) { location.replace(p.path + p.hash); return; }
     // 從網址還原的（舊的分享連結、文章搬家了）：丟掉這一層和它後面的，原文留著。
     var at = panes.indexOf(p);
     if (at === -1) return;
@@ -257,6 +351,7 @@
     p.title = title;
     labelSpine(p.spine, title);
     p.el.setAttribute('aria-label', title);
+    if (p.frame) p.frame.title = title;
   }
 
   function render(p, data) {
@@ -458,7 +553,7 @@
     var opened = [];
     for (var i = keep; i < target.length; i++) {
       var last = i === target.length - 1;
-      var p = makePane(target[i], last ? opts : null);
+      var p = makePane(target[i], last && opts ? opts : { before: i ? target[i - 1] : null });
       setX(p.el, V);          // 從畫面右邊外面進來
       stack.appendChild(p.el);
       if (p.ready && p.hash) scrollInPane(p, p.hash, false);
@@ -491,6 +586,16 @@
     try { url = new URL(a.href, location.href); } catch (e) { return null; }
     if (url.origin !== location.origin || !POST_RE.test(url.pathname)) return null;
     return url;
+  }
+  // 內文裡連到站外、准許嵌入的連結：回傳它的完整網址；其餘回傳 ''。
+  // 手機上不開側頁，照 HTML 寫的開新分頁。
+  function extLink(a) {
+    if (!a || !a.hasAttribute('data-sp-embed') || !a.closest('.prose')) return '';
+    if (html.clientWidth < MOBILE) return '';
+    var url;
+    try { url = new URL(a.href, location.href); } catch (e) { return ''; }
+    if (url.protocol !== 'https:' || url.origin === location.origin) return '';
+    return url.href;
   }
   function paneOf(node) {
     var sec = node.closest('.sp-pane');
@@ -592,11 +697,20 @@
       }
     }
 
+    var depth = from ? panes.indexOf(from) + 1 : 0;   // 連結在第幾層（0＝原文）
+    var cur = paths();
+    var out = extLink(a);
+    if (out) {
+      if (depth >= MAX_LAYERS) return;
+      ev.preventDefault();
+      // 在這一層右邊開站外側頁（原本在它右邊的先收掉）；已經開著同一個就不動
+      go(cur.slice(0, depth).concat(out), { origin: a, label: a.textContent.trim() });
+      return;
+    }
+
     var url = postLink(a);
     if (!url) return;
     var path = url.pathname;
-    var depth = from ? panes.indexOf(from) + 1 : 0;   // 連結在第幾層（0＝原文）
-    var cur = paths();
     var at = cur.indexOf(path);
     var target;
     if (path === rootPath) {
@@ -616,8 +730,20 @@
 
   // 滑鼠移到、手指碰到、或鍵盤走到連結時先把那一篇讀回來，點下去就不用等。
   var warmTimer = 0;
+  var connected = {};
+  function preconnect(href) {
+    var origin = new URL(href).origin;
+    if (connected[origin]) return;
+    connected[origin] = true;
+    var l = el('link');
+    l.rel = 'preconnect';
+    l.href = origin;
+    document.head.appendChild(l);
+  }
   function warm(ev) {
     var a = ev.target.closest && ev.target.closest('a[href]');
+    var out = extLink(a);
+    if (out) { preconnect(out); return; }
     var url = postLink(a);
     if (!url || url.pathname === rootPath) return;
     clearTimeout(warmTimer);

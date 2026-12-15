@@ -61,3 +61,7 @@ other = "Back to"
 other = "Turning the page…"
 [spNote]
 other = "Comments live on this essay's own page →"
+[spNewTab]
+other = "Open in new tab"
+[spStuck]
+other = "This page isn't showing up. Open it in a new tab →"

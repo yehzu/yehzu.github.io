@@ -1,0 +1,9 @@
+{{- /* 內文連結。連到站外的一律開新分頁，讀者不會從這一頁離開；
+       其中 data/embeds.json 標明可以嵌的（scripts/check-embeds.mjs 產生）再加 data-sp-embed，
+       stacked-panes.js 看到這個標記才改成從右邊滑開一個側頁。清單裡沒有的當作不能嵌。 */ -}}
+{{- $dest := .Destination -}}
+{{- $ext := or (strings.HasPrefix $dest "http://") (strings.HasPrefix $dest "https://") -}}
+{{- $embed := false -}}
+{{- if $ext }}{{ with hugo.Data.embeds }}{{ with index .urls $dest }}{{ $embed = .embed }}{{ end }}{{ end }}{{ end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $ext }} target="_blank" rel="noopener"{{ if $embed }} data-sp-embed{{ end }}{{ end }}>{{ .Text }}</a>
+{{- /**/ -}}

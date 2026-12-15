@@ -31,6 +31,12 @@ jobs:
           hugo-version: 'latest'
           extended: true
 
+      # 內文新加的站外連結：看對方准不准被嵌入，補進 data/embeds.json（已經在清單裡的不重查）。
+      # 查不到就當不能嵌，那個連結照舊開新分頁；這一步失敗不擋部署。
+      - name: Check new external links
+        continue-on-error: true
+        run: node scripts/check-embeds.mjs
+
       - name: Build
         run: hugo --minify
 

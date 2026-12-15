@@ -1,0 +1,24 @@
+{
+  "urls": {
+    "https://betweengos.com/34-strengths-finder/": {
+      "embed": true,
+      "why": "ok"
+    },
+    "https://join.heptabase.com?invite-acc-id=20e33405-8505-4972-a475-e0eedc0680b6": {
+      "embed": true,
+      "why": "ok"
+    },
+    "https://lynnihlin.com/portfolio-posts/learner/": {
+      "embed": false,
+      "why": "unreachable"
+    },
+    "https://readingoutpost.com/heptabase-alan/": {
+      "embed": false,
+      "why": "x-frame-options"
+    },
+    "https://www.eslite.com/product/1001247312485837": {
+      "embed": false,
+      "why": "status 403"
+    }
+  }
+}

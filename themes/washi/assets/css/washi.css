@@ -715,6 +715,26 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
 .sp-note a:hover { color: var(--sub); }
 .lang-en .sp-note { font: italic 400 15px/1.6 var(--la); letter-spacing: .01em; }
 
+/* 站外側頁：頂列下面整塊是那個網頁（iframe）。頂列右邊多一個「在新分頁開啟」 */
+.sp-ext > .sp-body { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+.sp-ext .sp-bar { position: static; flex: none; }
+.sp-out { flex: none; white-space: nowrap; }
+.sp-out:hover { color: var(--ink); }
+.sp-out:focus-visible { outline: 1px solid var(--faint); outline-offset: 4px; }
+/* 疊在紙紋上面：別人的網頁照它原本的顏色顯示 */
+.sp-frame {
+  position: relative; z-index: 4; flex: 1 1 auto; min-height: 0;
+  margin: 0 calc(-1 * var(--sp-pad, 32px));
+  border-top: 1px solid var(--line); background: #fff;
+  transition: background-color 240ms ease;
+}
+.sp-frame.is-loading { background: var(--paper); }
+.sp-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transition: opacity 240ms ease; }
+.sp-frame.is-loading iframe { opacity: 0; }
+.sp-frame .sp-wait { position: absolute; top: 0; left: var(--sp-pad, 32px); right: var(--sp-pad, 32px); z-index: 1; }
+.sp-frame .sp-wait a { letter-spacing: .2em; color: var(--sub); }
+.sp-frame .sp-wait a:hover { color: var(--ink); }
+
 /* 視窗大小改變、或從網址還原時：直接到位，不做過場 */
 .sp-noanim .frame, .sp-noanim .sp-pane, .sp-noanim .sp-veil, .sp-noanim .sp-body, .sp-noanim .sp-spine { transition: none !important; }
 
@@ -723,13 +743,15 @@ html.sp-ready .frame { transition: transform var(--sp-dur) var(--sp-ease); }
   .sp-pane { width: 100%; border-left: 0; box-shadow: none; }
   .sp-body { padding: 0 24px 56px; }
   .sp-bar { top: -8px; margin: 0 -24px; padding: 24px 24px 12px; letter-spacing: .22em; }
+  .sp-frame { margin: 0 -24px; }
+  .sp-frame .sp-wait { left: 24px; right: 24px; }
   .sp-spine { display: none; }
   .sp-head { padding: 28px 0 28px; }
   html.sp-covered { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.sp-ready .frame, .sp-pane, .sp-veil, .sp-body, .sp-spine, .sp-content { transition: none !important; }
+  html.sp-ready .frame, .sp-pane, .sp-veil, .sp-body, .sp-spine, .sp-content, .sp-frame, .sp-frame iframe { transition: none !important; }
 }
 @media print {
   .sp-stack { display: none; }

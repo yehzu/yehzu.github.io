@@ -1,9 +1,12 @@
 {{- /* 並排閱讀：內文裡連到本站其他文章的連結，點了從右邊滑開，跟原文並排，可以一層一層往右開。
+       連到站外、對方又准許嵌入的連結（render-link.html 加的 data-sp-embed）也從右邊滑開，裝在一個側頁裡。
        這裡只輸出文字設定與腳本，介面都由 JS 建出來；沒有 JS 時連結就是一般連結。 */ -}}
 <div id="sp-config" hidden
   data-t-back="{{ T "spBack" }}"
   data-t-loading="{{ T "spLoading" }}"
-  data-t-note="{{ T "spNote" }}"></div>
+  data-t-note="{{ T "spNote" }}"
+  data-t-new-tab="{{ T "spNewTab" }}"
+  data-t-stuck="{{ T "spStuck" }}"></div>
 {{- $js := resources.Get "js/stacked-panes.js" }}
 {{- if hugo.IsProduction }}
 {{- $js = $js | minify | fingerprint }}
