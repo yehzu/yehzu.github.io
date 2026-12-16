@@ -1,0 +1,1 @@
+<video controls playsinline preload="metadata" src="{{ .Get "src" | relURL }}"{{ with .Get "poster" }} poster="{{ . | relURL }}"{{ end }} style="display:block;width:100%;max-width:420px;margin:1.5rem auto;border-radius:8px"></video>
