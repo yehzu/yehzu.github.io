@@ -68,6 +68,10 @@ defaultContentLanguageInSubdir = false
       name = "笛子翻譜"
       url = "/dizi/"
       weight = 20
+    [[languages.zh-tw.menus.footer]]
+      name = "三昧輸入法"
+      pageRef = "/zanmai"
+      weight = 30
 
   [languages.en]
     locale = "en"
@@ -89,3 +93,7 @@ defaultContentLanguageInSubdir = false
       name = "Tags"
       pageRef = "/tags"
       weight = 10
+    [[languages.en.menus.footer]]
+      name = "Zanmai"
+      pageRef = "/zanmai"
+      weight = 20
