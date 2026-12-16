@@ -31,7 +31,7 @@ Once you switch to Zanmai you don't switch again. Boshiamy is still code plus Sp
 - **A wrong guess is one key away from fixed.** A quick tap of Shift turns the last segment into the other reading.
 - **Zhuyin looks at what came before.** It reads the characters before the cursor: after 現, typing ㄕˊ gives 實, not 時.
 - **It adds the space between Chinese and English for you.**
-- **No networking.** Decisions are table lookups in memory; it does not record what you type, and it stays out of password fields. Details: [PRIVACY](https://github.com/yehzu/zanmai/blob/main/docs/PRIVACY.md) (Chinese).
+- **No networking.** There is no networking code; decisions are table lookups in memory. It does not record the text you type. The one exception is the flip record, `corrections.json`: once you have flipped the same segment at least twice, the keys of that segment and the reading you wanted are saved. In password fields (while the system's secure input is on) it stays out of the way entirely. Each claim comes with a pointer to the code you can check: [PRIVACY](https://github.com/yehzu/zanmai/blob/main/docs/PRIVACY.md) (Chinese).
 
 ## Install
 
