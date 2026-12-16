@@ -1,0 +1,7 @@
+{{- /* 一排安靜的連結按鈕。用法：{{< actions "文字" "網址" "文字" "網址" >}}，第一個是主要的 */ -}}
+<p class="actions">
+{{- range $i, $_ := seq 0 2 (sub (len .Params) 1) }}
+  {{- $label := index $.Params . }}{{ $url := index $.Params (add . 1) }}
+  <a class="act{{ if eq $i 0 }} act-main{{ end }}" href="{{ $url }}"{{ if hasPrefix $url "http" }} rel="noopener"{{ end }}>{{ $label }}</a>
+{{- end }}
+</p>

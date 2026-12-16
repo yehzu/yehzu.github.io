@@ -112,6 +112,27 @@ a:hover { color: var(--ink); }
 }
 .lang-en .brand-title { font: 400 30px/1 var(--la); letter-spacing: .32em; text-transform: uppercase; }
 
+/* 首頁側欄：品牌下方一行作品入口 */
+.side-stack {
+  position: sticky;
+  top: 48px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.side-stack .brand { position: static; }
+.side-link {
+  margin-top: 28px;
+  font: 400 12px/1.6 var(--zh);
+  letter-spacing: .3em;
+  color: var(--sub);
+}
+.side-link .arr { margin-left: .6em; letter-spacing: 0; display: inline-block; transition: transform 160ms ease; }
+.side-link:hover { color: var(--ink); }
+.side-link:hover .arr { transform: translateX(3px); }
+.lang-en .side-link { font: 400 14px/1.6 var(--la); letter-spacing: .24em; text-transform: uppercase; }
+
 /* 最新一篇 */
 .feature { margin: 0 0 64px; max-width: 300px; }
 .feature-plain { max-width: 500px; }
@@ -152,6 +173,7 @@ a:hover { color: var(--ink); }
 .lang-en .feature-title { font: 400 25px/1.3 var(--la); letter-spacing: .01em; margin-top: 8px; }
 .lang-en .feature-plain .feature-title { font-size: 30px; line-height: 1.2; }
 .feature-lede p { margin: 0 0 .9em; }
+.feature-lede img { display: block; max-width: 100%; height: auto; }
 .feature-lede p:last-child { margin-bottom: 0; }
 .lang-en .feature-lede { font: 500 17px/1.6 var(--la); letter-spacing: .01em; text-align: left; }
 
@@ -277,6 +299,7 @@ a:hover { color: var(--ink); }
   text-decoration-color: rgba(0, 0, 0, .22);
   text-decoration-thickness: 1px;
   text-underline-offset: .3em;
+  overflow-wrap: anywhere;   /* 裸網址在手機寬度放不下時可以斷行 */
 }
 .prose a:hover { text-decoration-color: var(--ink); }
 /* 條列：項目靠左對齊（不 justify），免得英文字與行內程式碼之間被拉出大空隙 */
@@ -397,6 +420,24 @@ a:hover { color: var(--ink); }
 .lang-en .tags { font: 400 13px var(--la); letter-spacing: .18em; text-transform: uppercase; }
 .orig { margin: 20px 0 0; font: italic 400 15px/1.6 var(--la); color: var(--sub); }
 
+/* 頁內的連結按鈕（_shortcodes/actions.html）：細框、無底色，主要的那顆墨色實線 */
+.prose .actions { display: flex; flex-wrap: wrap; gap: 12px 14px; margin: 1.8em 0 .4em; text-align: left; }
+.prose .act {
+  display: inline-block;
+  padding: .45em 1.15em;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: .12em;
+  text-decoration: none;
+  color: var(--sub);
+  transition: border-color 160ms ease, color 160ms ease;
+}
+.prose .act-main { border-color: var(--ink); color: var(--ink); }
+.prose .act:hover { border-color: var(--ink); color: var(--ink); }
+.lang-en .prose .act { font: 400 16px/1.5 var(--la); letter-spacing: .04em; }
+
 /* ── 頁尾 ─────────────────────────────────── */
 .foot {
   padding: 28px 0 40px;
@@ -422,6 +463,8 @@ a:hover { color: var(--ink); }
   .split { display: flex; flex-direction: column; gap: 0; padding: 40px 0 48px; }
   .col-side { order: -1; justify-content: flex-start; margin-bottom: 44px; }
   .brand { position: static; flex-direction: column; align-items: flex-start; }
+  .side-stack { position: static; align-items: flex-start; }
+  .side-link { margin-top: 16px; }
   .brand-rule { order: 3; width: 40px; height: 1px; margin: 18px 0 0; }
   .brand-title, .brand-motto { writing-mode: horizontal-tb; }
   .brand-title { font-size: 28px; letter-spacing: .42em; }

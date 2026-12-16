@@ -42,7 +42,7 @@
       {{- range $i, $t := . }}{{ if $i }}<span class="dot">・</span>{{ end }}<a href="{{ $t.RelPermalink }}">{{ $t.LinkTitle }}</a>{{ end -}}
     </p>
     {{- end }}
-    {{- if and (not $zh) $orig }}
+    {{- if and (not $zh) $orig (not .Params.hideOriginalNote) }}
     <p class="orig">{{ T "originallyChinese" }} · <a href="{{ $orig.RelPermalink }}" lang="zh-Hant">{{ T "readOriginal" }} →</a></p>
     {{- end }}
   </article>

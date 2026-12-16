@@ -33,7 +33,12 @@
     {{- if and $zh (not $posts) }}<p class="more">{{ T "nothingYet" }}</p>{{ end }}
   </main>
   <aside class="col-side">
-    {{- partial "brand.html" . }}
+    <div class="side-stack">
+      {{- partial "brand.html" . }}
+      {{- with site.GetPage "/zanmai" }}
+      <a class="side-link" href="{{ .RelPermalink }}">{{ if $zh }}三昧輸入法{{ else }}Zanmai{{ end }}<span class="arr" aria-hidden="true">→</span></a>
+      {{- end }}
+    </div>
   </aside>
 </div>
 {{- end }}
