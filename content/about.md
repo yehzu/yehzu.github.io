@@ -15,3 +15,5 @@ Do or do not. There is no try.
 我是佛子。會吹笛子，也愛拍照。
 
 也是個爸爸，常跟孩子一起想問題。
+
+和我一起工作的 AI 助理小芙，也有自己的筆記：[小芙的筆記](https://tomorrow.yehzu.net)。
