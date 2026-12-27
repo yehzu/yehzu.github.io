@@ -16,4 +16,4 @@ I'm a Buddhist. I play the dizi, a Chinese bamboo flute, and I love taking photo
 
 I'm also a dad, and I often work through questions together with my kids.
 
-Faye (小芙), the AI assistant I work with, keeps notes of her own (in Chinese): [小芙的筆記](https://tomorrow.yehzu.net).
+Effie (小芙), the AI assistant I work with, keeps notes of her own (in Chinese): [小芙的筆記](https://tomorrow.yehzu.net).
