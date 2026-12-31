@@ -112,7 +112,7 @@ a:hover { color: var(--ink); }
 }
 .lang-en .brand-title { font: 400 30px/1 var(--la); letter-spacing: .32em; text-transform: uppercase; }
 
-/* 首頁側欄：品牌下方一行作品入口 */
+/* 首頁側欄：品牌下方的作品入口 */
 .side-stack {
   position: sticky;
   top: 48px;
@@ -122,16 +122,19 @@ a:hover { color: var(--ink); }
   align-items: flex-end;
 }
 .side-stack .brand { position: static; }
-.side-link {
-  margin-top: 28px;
+.side-stack .brand { align-self: flex-end; }
+.products { margin-top: 30px; display: flex; flex-direction: column; gap: 14px; }
+.product {
+  display: flex;
+  align-items: center;
   font: 400 12px/1.6 var(--zh);
-  letter-spacing: .3em;
+  letter-spacing: .2em;
   color: var(--sub);
 }
-.side-link .arr { margin-left: .6em; letter-spacing: 0; display: inline-block; transition: transform 160ms ease; }
-.side-link:hover { color: var(--ink); }
-.side-link:hover .arr { transform: translateX(3px); }
-.lang-en .side-link { font: 400 14px/1.6 var(--la); letter-spacing: .24em; text-transform: uppercase; }
+.product:hover { color: var(--ink); }
+.product .mark { display: block; flex: none; width: 24px; height: 24px; margin-right: 12px; }
+.product .name { margin-right: -.2em; }
+.lang-en .product { font: 400 14px/1.6 var(--la); letter-spacing: .2em; }
 
 /* 最新一篇 */
 .feature { margin: 0 0 64px; max-width: 300px; }
@@ -464,7 +467,8 @@ a:hover { color: var(--ink); }
   .col-side { order: -1; justify-content: flex-start; margin-bottom: 44px; }
   .brand { position: static; flex-direction: column; align-items: flex-start; }
   .side-stack { position: static; align-items: flex-start; }
-  .side-link { margin-top: 16px; }
+  .side-stack .brand { align-self: flex-start; }
+  .products { flex-direction: row; gap: 28px; margin-top: 22px; }
   .brand-rule { order: 3; width: 40px; height: 1px; margin: 18px 0 0; }
   .brand-title, .brand-motto { writing-mode: horizontal-tb; }
   .brand-title { font-size: 28px; letter-spacing: .42em; }

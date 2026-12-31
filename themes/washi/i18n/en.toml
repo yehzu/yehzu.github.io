@@ -67,3 +67,5 @@ other = "Open in new tab"
 other = "Visit the site"
 [spExternal]
 other = "External link"
+[products]
+other = "Things I made"

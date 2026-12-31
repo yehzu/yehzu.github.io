@@ -35,9 +35,7 @@
   <aside class="col-side">
     <div class="side-stack">
       {{- partial "brand.html" . }}
-      {{- with site.GetPage "/zanmai" }}
-      <a class="side-link" href="{{ .RelPermalink }}">{{ if $zh }}三昧輸入法{{ else }}Zanmai{{ end }}<span class="arr" aria-hidden="true">→</span></a>
-      {{- end }}
+      {{- partial "products.html" . }}
     </div>
   </aside>
 </div>
